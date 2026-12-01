@@ -17,9 +17,6 @@ List<String> _opcoes(List<(String, String)> padrao, String atual) => [
   if (atual.isNotEmpty && !padrao.any((o) => o.$1 == atual)) atual,
 ];
 
-/// Papéis autorizados a editar exercícios.
-const papeisEditoresExercicio = {'trainer', 'admin'};
-
 void _goBack(BuildContext context) {
   if (context.canPop()) {
     context.pop();

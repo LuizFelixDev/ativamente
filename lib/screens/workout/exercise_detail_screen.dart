@@ -7,7 +7,7 @@ import '../../providers/active_exercise_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/tts_provider.dart';
 import '../../providers/firestore_provider.dart';
-import 'edit_exercise_screen.dart' show papeisEditoresExercicio;
+import '../../core/constants/exercise_constants.dart' show papeisEditoresExercicio;
 
 class ExerciseDetailScreen extends ConsumerWidget {
   const ExerciseDetailScreen({super.key, required this.exerciseId});

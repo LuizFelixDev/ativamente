@@ -18,3 +18,7 @@ const defaultExerciseTypes = <(String, String)>[
   ('Alongamento', 'self_improvement'),
   ('Forca', 'fitness_center'),
 ];
+
+/// Papéis autorizados a gerenciar/editar exercícios.
+const papeisEditoresExercicio = {'trainer', 'admin'};
+
