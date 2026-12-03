@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -10,17 +12,23 @@ import 'package:app_academia/screens/auth/register_screen.dart';
 import 'package:app_academia/theme.dart';
 
 class _FakeAuthController extends AuthController {
-  bool googleSignInCalled = false;
+  int googleSignInCallCount = 0;
+  bool get googleSignInCalled => googleSignInCallCount > 0;
   final Object? errorToThrow;
+  final Completer<bool>? completer;
 
   _FakeAuthController(
     super.ref, {
     this.errorToThrow,
+    this.completer,
   });
 
   @override
   Future<bool> signInWithGoogle() async {
-    googleSignInCalled = true;
+    googleSignInCallCount++;
+    if (completer != null) {
+      return completer!.future;
+    }
     if (errorToThrow != null) throw errorToThrow!;
     return false;
   }
@@ -229,6 +237,177 @@ void main() {
           tester.view.resetPhysicalSize();
           tester.view.resetDevicePixelRatio();
         }
+      },
+    );
+
+    testWidgets(
+      'LoginScreen desabilita botão Google e exibe indicador durante carregamento evitando múltiplos toques',
+      (WidgetTester tester) async {
+        final completer = Completer<bool>();
+        late _FakeAuthController fakeController;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              readScreenProvider.overrideWith((ref, text) => () {}),
+              authControllerProvider.overrideWith((ref) {
+                fakeController = _FakeAuthController(
+                  ref,
+                  completer: completer,
+                );
+                return fakeController;
+              }),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.theme,
+              home: const LoginScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final googleBtnFinder = find.ancestor(
+          of: find.text('Entrar com Google'),
+          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+        );
+
+        // Primeiro toque inicia o fluxo de login com Google
+        await tester.ensureVisible(googleBtnFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(googleBtnFinder);
+        await tester.pump();
+
+        expect(fakeController.googleSignInCallCount, equals(1));
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(
+          tester.widget<ButtonStyleButton>(googleBtnFinder).onPressed,
+          isNull,
+        );
+
+        // Segundo toque enquanto ainda está carregando deve ser ignorado
+        await tester.tap(googleBtnFinder, warnIfMissed: false);
+        await tester.pump();
+        expect(fakeController.googleSignInCallCount, equals(1));
+
+        // Finaliza o login (cancelado) e verifica restauração do botão
+        completer.complete(false);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(
+          tester.widget<ButtonStyleButton>(googleBtnFinder).onPressed,
+          isNotNull,
+        );
+      },
+    );
+
+    testWidgets(
+      'LoginScreen traduz erros técnicos do Google (PlatformException e inglês) via getFriendlyErrorMessage',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              readScreenProvider.overrideWith((ref, text) => () {}),
+              authControllerProvider.overrideWith(
+                (ref) => _FakeAuthController(
+                  ref,
+                  errorToThrow: PlatformException(
+                    code: 'network_error',
+                    message: 'com.google.android.gms.common.api.ApiException: 7',
+                  ),
+                ),
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.theme,
+              home: const LoginScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final googleBtnFinder = find.ancestor(
+          of: find.text('Entrar com Google'),
+          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+        );
+
+        await tester.ensureVisible(googleBtnFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(googleBtnFinder);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'Falha na conexão de rede. Verifique se está conectado à internet.',
+          ),
+          findsWidgets,
+        );
+        expect(find.textContaining('PlatformException'), findsNothing);
+        expect(find.textContaining('ApiException'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'RegisterScreen protege botão Google contra múltiplos toques e traduz erros amigáveis',
+      (WidgetTester tester) async {
+        final completer = Completer<bool>();
+        late _FakeAuthController fakeController;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              readScreenProvider.overrideWith((ref, text) => () {}),
+              authControllerProvider.overrideWith((ref) {
+                fakeController = _FakeAuthController(
+                  ref,
+                  completer: completer,
+                );
+                return fakeController;
+              }),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.theme,
+              home: const RegisterScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final googleBtnFinder = find.ancestor(
+          of: find.text('Entrar com Google'),
+          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+        );
+
+        await tester.ensureVisible(googleBtnFinder);
+        await tester.tap(googleBtnFinder);
+        await tester.pump();
+
+        expect(fakeController.googleSignInCallCount, equals(1));
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(
+          tester.widget<ButtonStyleButton>(googleBtnFinder).onPressed,
+          isNull,
+        );
+
+        await tester.tap(googleBtnFinder, warnIfMissed: false);
+        await tester.pump();
+        expect(fakeController.googleSignInCallCount, equals(1));
+
+        completer.completeError(
+          PlatformException(code: 'sign_in_canceled', message: 'Canceled'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(
+          tester.widget<ButtonStyleButton>(googleBtnFinder).onPressed,
+          isNotNull,
+        );
+        expect(
+          find.text('O acesso com o Google foi cancelado.'),
+          findsWidgets,
+        );
+        expect(find.textContaining('PlatformException'), findsNothing);
       },
     );
   });

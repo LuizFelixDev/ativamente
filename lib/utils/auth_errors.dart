@@ -1,5 +1,19 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+const _friendlyMessages = {
+  'Usuário não encontrado. Verifique seu e-mail.',
+  'Senha incorreta. Tente novamente.',
+  'E-mail ou senha inválidos.',
+  'Este e-mail já está cadastrado.',
+  'A senha deve ter pelo menos 6 caracteres.',
+  'Muitas tentativas de acesso. Por favor, aguarde alguns minutos.',
+  'Este e-mail já está vinculado a outro método de acesso.',
+  'O acesso com o Google foi cancelado.',
+  'Falha na conexão de rede. Verifique se está conectado à internet.',
+  'Erro na autenticação. Verifique os dados e tente novamente.',
+  'Não foi possível conectar. Verifique seus dados e tente novamente.',
+};
+
 /// Retorna uma mensagem de erro amigável em português (PT-BR) para idosos.
 String getFriendlyErrorMessage(Object error) {
   if (error is FirebaseAuthException) {
@@ -24,9 +38,16 @@ String getFriendlyErrorMessage(Object error) {
       case 'popup-closed-by-user':
       case 'canceled':
         return 'O acesso com o Google foi cancelado.';
+      case 'network-request-failed':
+        return 'Falha na conexão de rede. Verifique se está conectado à internet.';
       default:
         return error.message ?? 'Erro na autenticação. Verifique os dados e tente novamente.';
     }
+  }
+
+  final cleanedMessage = error.toString().replaceFirst('Exception: ', '');
+  if (_friendlyMessages.contains(cleanedMessage)) {
+    return cleanedMessage;
   }
 
   final errorStr = error.toString().toLowerCase();

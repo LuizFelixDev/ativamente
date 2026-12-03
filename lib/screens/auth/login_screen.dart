@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/tts_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../utils/auth_errors.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -16,6 +16,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isLoading = false;
   String? _errorMessage;
 
   @override
@@ -26,8 +27,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _handleGoogleSignIn() async {
+    if (_isLoading) return;
     setState(() {
       _errorMessage = null;
+      _isLoading = true;
     });
     try {
       final signedIn = await ref
@@ -38,9 +41,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        final message = e is FirebaseAuthException
-            ? (e.message ?? 'Erro ao entrar com o Google.')
-            : e.toString().replaceAll('Exception: ', '');
+        final message = getFriendlyErrorMessage(e);
         setState(() {
           _errorMessage = message;
         });
@@ -51,6 +52,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             duration: const Duration(seconds: 4),
           ),
         );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
       }
     }
   }
@@ -226,7 +231,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   if (context.mounted) context.go('/home');
                 } catch (e) {
                   if (context.mounted) {
-                    final message = e is FirebaseAuthException ? (e.message ?? 'Erro ao fazer login.') : e.toString().replaceAll('Exception: ', '');
+                    final message = getFriendlyErrorMessage(e);
                     setState(() {
                       _errorMessage = message;
                     });
@@ -266,8 +271,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     width: 2,
                   ),
                 ),
-                onPressed: _handleGoogleSignIn,
-                icon: const Icon(Icons.g_mobiledata, size: 36),
+                onPressed: _isLoading ? null : _handleGoogleSignIn,
+                icon: _isLoading
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 3),
+                      )
+                    : const Icon(Icons.g_mobiledata, size: 36),
                 label: const Text(
                   'Entrar com Google',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),

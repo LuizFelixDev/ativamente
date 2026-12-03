@@ -63,5 +63,41 @@ void main() {
       final error = FirebaseAuthException(code: 'codigo-desconhecido');
       expect(getFriendlyErrorMessage(error), equals('Erro na autenticação. Verifique os dados e tente novamente.'));
     });
+
+    test('deve traduzir conta existente com outra credencial (Google Sign-In)', () {
+      final error = FirebaseAuthException(
+        code: 'account-exists-with-different-credential',
+        message: 'An account already exists with the same email address.',
+      );
+      expect(
+        getFriendlyErrorMessage(error),
+        equals('Este e-mail já está vinculado a outro método de acesso.'),
+      );
+    });
+
+    test('deve traduzir cancelamento e erro de rede do Google Sign-In', () {
+      expect(
+        getFriendlyErrorMessage(Exception('PlatformException(sign_in_canceled, ...)')),
+        equals('O acesso com o Google foi cancelado.'),
+      );
+      expect(
+        getFriendlyErrorMessage(Exception('PlatformException(network_error, ...)')),
+        equals('Falha na conexão de rede. Verifique se está conectado à internet.'),
+      );
+      expect(
+        getFriendlyErrorMessage(FirebaseAuthException(code: 'network-request-failed')),
+        equals('Falha na conexão de rede. Verifique se está conectado à internet.'),
+      );
+    });
+
+    test('deve preservar mensagem amigável já traduzida (idempotência)', () {
+      final translated = getFriendlyErrorMessage(
+        Exception('PlatformException(network_error, ...)'),
+      );
+      expect(
+        getFriendlyErrorMessage(Exception(translated)),
+        equals('Falha na conexão de rede. Verifique se está conectado à internet.'),
+      );
+    });
   });
 }
