@@ -69,12 +69,22 @@ class _AppAcademiaState extends ConsumerState<AppAcademia> {
   Widget build(BuildContext context) {
     final goRouter = ref.watch(goRouterProvider);
     final isHighContrast = ref.watch(highContrastProvider);
+    final fontScale = ref.watch(fontScaleProvider);
 
     return MaterialApp.router(
       title: 'App Academia',
       theme: isHighContrast ? AppTheme.highContrastTheme : AppTheme.theme,
       routerConfig: goRouter,
       debugShowCheckedModeBanner: false,
+      builder: (context, child) {
+        final mediaQuery = MediaQuery.of(context);
+        return MediaQuery(
+          data: mediaQuery.copyWith(
+            textScaler: TextScaler.linear(fontScale),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
   }
 }
