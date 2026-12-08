@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:app_academia/providers/accessibility_provider.dart';
 import 'package:app_academia/providers/tts_provider.dart';
 
 import '../helpers/fakes.dart';
@@ -39,6 +41,49 @@ void main() {
       expect(porMetodo['setSpeechRate'], 0.5);
       expect(porMetodo['setVolume'], 1.0);
       expect(porMetodo['setPitch'], 1.0);
+    });
+
+    test('usa a velocidade de fala salva no SharedPreferences ao inicializar', () async {
+      SharedPreferences.setMockInitialValues({
+        SpeechRateNotifier.keySpeechRate: 0.65,
+      });
+      final prefs = await SharedPreferences.getInstance();
+
+      final container = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(container.dispose);
+
+      container.read(ttsProvider);
+      await pumpEventQueue();
+
+      final taxas = chamadas
+          .where((c) => c.method == 'setSpeechRate')
+          .map((c) => c.arguments)
+          .toList();
+      expect(taxas, [0.65]);
+    });
+
+    test('atualiza setSpeechRate automaticamente ao alterar speechRateProvider', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+
+      final container = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(container.dispose);
+
+      container.read(ttsProvider);
+      await pumpEventQueue();
+
+      await container.read(speechRateProvider.notifier).setSpeechRate(0.35);
+      await pumpEventQueue();
+
+      final taxas = chamadas
+          .where((c) => c.method == 'setSpeechRate')
+          .map((c) => c.arguments)
+          .toList();
+      expect(taxas, [0.5, 0.35]);
     });
   });
 
