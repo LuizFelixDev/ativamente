@@ -13,10 +13,13 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const screenText = 'Tela de Perfil. Configurações de acessibilidade. Sair da conta.';
+    const screenText =
+        'Tela de Perfil. Configurações de acessibilidade: Modo Alto Contraste, Tamanho da Fonte e Velocidade da Leitura. Sair da conta.';
     final readScreen = ref.watch(readScreenProvider(screenText));
     final userDataAsync = ref.watch(userDataProvider);
     final isHighContrast = ref.watch(highContrastProvider);
+    final fontScale = ref.watch(fontScaleProvider);
+    final speechRate = ref.watch(speechRateProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -121,13 +124,21 @@ class ProfileScreen extends ConsumerWidget {
           ),
           ListTile(
             title: const Text('Tamanho da Fonte', style: TextStyle(fontSize: 18)),
+            subtitle: Text(
+              fontScaleLabel(fontScale),
+              style: const TextStyle(fontSize: 16),
+            ),
             trailing: const Icon(Icons.format_size),
-            onTap: () {},
+            onTap: () => _showFontScaleDialog(context),
           ),
           ListTile(
             title: const Text('Velocidade da Leitura (Voz)', style: TextStyle(fontSize: 18)),
+            subtitle: Text(
+              speechRateLabel(speechRate),
+              style: const TextStyle(fontSize: 16),
+            ),
             trailing: const Icon(Icons.record_voice_over),
-            onTap: () {},
+            onTap: () => _showSpeechRateDialog(context),
           ),
           const SizedBox(height: 48),
           userDataAsync.maybeWhen(
@@ -208,6 +219,218 @@ class ProfileScreen extends ConsumerWidget {
           BottomNavigationBarItem(icon: Icon(Icons.update), label: 'Progresso'),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
         ],
+      ),
+    );
+  }
+
+  Future<void> _showFontScaleDialog(BuildContext context) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return Consumer(
+          builder: (context, ref, _) {
+            final currentScale = ref.watch(fontScaleProvider);
+            final colorScheme = Theme.of(context).colorScheme;
+            final mediaQuery = MediaQuery.of(context);
+
+            return AlertDialog(
+              title: const Text(
+                'Tamanho da Fonte',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: colorScheme.outline),
+                      ),
+                      child: MediaQuery(
+                        data: mediaQuery.copyWith(
+                          textScaler: TextScaler.linear(currentScale),
+                        ),
+                        child: Text(
+                          'Exemplo de texto no tamanho selecionado.',
+                          style: TextStyle(
+                            fontSize: 18,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    for (final option in FontScaleNotifier.options)
+                      _buildOptionTile(
+                        context: context,
+                        label: option.label,
+                        isSelected: (currentScale - option.value).abs() < 0.01,
+                        onTap: () {
+                          ref
+                              .read(fontScaleProvider.notifier)
+                              .setFontScale(option.value);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text(
+                    'Fechar',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showSpeechRateDialog(BuildContext context) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return Consumer(
+          builder: (context, ref, _) {
+            final currentRate = ref.watch(speechRateProvider);
+
+            return AlertDialog(
+              title: const Text(
+                'Velocidade da Leitura (Voz)',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final option in SpeechRateNotifier.options)
+                      _buildOptionTile(
+                        context: context,
+                        label: option.label,
+                        isSelected: (currentRate - option.value).abs() < 0.01,
+                        onTap: () {
+                          ref
+                              .read(speechRateProvider.notifier)
+                              .setSpeechRate(option.value);
+                        },
+                      ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      icon: const Icon(Icons.volume_up),
+                      label: const Text(
+                        'Ouvir exemplo',
+                        style: TextStyle(fontSize: 18),
+                      ),
+                      onPressed: () async {
+                        final tts = ref.read(ttsProvider);
+                        await tts.stop();
+                        await tts.speak(
+                          'Exemplo de leitura na velocidade selecionada.',
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text(
+                    'Fechar',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildOptionTile({
+    required BuildContext context,
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        child: Material(
+          color: isSelected
+              ? colorScheme.primaryContainer
+              : colorScheme.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: isSelected ? colorScheme.primary : colorScheme.outlineVariant,
+              width: isSelected ? 2 : 1,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      isSelected
+                          ? Icons.check_circle
+                          : Icons.radio_button_unchecked,
+                      color: isSelected
+                          ? colorScheme.onPrimaryContainer
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                          color: isSelected
+                              ? colorScheme.onPrimaryContainer
+                              : colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
