@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/utils/intensity.dart';
 import '../../core/utils/time_formatters.dart';
 import '../../models/exercicio.dart';
+import '../../models/treino_sugerido.dart';
 import '../../providers/tts_provider.dart';
 import '../../providers/firestore_provider.dart';
 import '../../providers/active_exercise_provider.dart';
@@ -47,8 +48,12 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
 
   bool get _hasFixedCategory => widget.category != null;
 
+  bool get _isSuggestedOnly => widget.category == 'Sugeridos';
+
   String get _categoryLabel {
     switch (_selectedCategory) {
+      case 'Sugeridos':
+        return 'Treinos Prescritos';
       case 'NaRua':
         return 'Ao Ar Livre';
       case 'Musculo':
@@ -61,10 +66,15 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
     ref.read(intensidadeFilterProvider.notifier).setIntensidade(intensidade);
   }
 
-  Widget _buildExerciseTile(Exercicio exercicio, _ExecucaoAtiva execucao) {
+  Widget _buildExerciseTile(
+    Exercicio exercicio,
+    _ExecucaoAtiva execucao, {
+    ItemTreinoSugerido? prescricao,
+  }) {
     final colorScheme = Theme.of(context).colorScheme;
     final isActive = execucao.exerciseId == exercicio.id;
     final isRunning = isActive && execucao.isRunning;
+    final resumoPrescricao = prescricao?.resumoPrescricao ?? '';
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16.0),
@@ -98,6 +108,17 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (resumoPrescricao.isNotEmpty) ...[
+              Text(
+                resumoPrescricao,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
             Text(exercicio.descricao, style: const TextStyle(fontSize: 16)),
             if (isActive) ...[
               const SizedBox(height: 8),
@@ -152,8 +173,13 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
     );
     final selectedIntensity = ref.watch(intensidadeFilterProvider);
     final hasIntensityFilter = selectedIntensity != null;
+    final treinosAtribuidos =
+        ref.watch(treinosSugeridosAlunoProvider).value ??
+        const <TreinoSugerido>[];
 
-    final categoryText = _hasFixedCategory
+    final categoryText = _isSuggestedOnly
+        ? 'Treinos prescritos pelo personal.'
+        : _hasFixedCategory
         ? 'Exercícios ao ar livre.'
         : 'Categorias Coração e Músculo.';
     final screenText = hasIntensityFilter
@@ -324,6 +350,31 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
                         .watch(exerciciosFiltradosProvider(selectedIntensity))
                         .when(
                           data: (exercicios) {
+                            final mapaExercicios = {
+                              for (final e in exercicios) e.id: e,
+                            };
+
+                            if (_isSuggestedOnly) {
+                              if (treinosAtribuidos.isEmpty) {
+                                return Center(
+                                  child: Text(
+                                    'Nenhum treino sugerido foi atribuído a você ainda.',
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context).textTheme.bodyLarge,
+                                  ),
+                                );
+                              }
+                              return ListView(
+                                children: _buildPrescribedWidgets(
+                                  context,
+                                  treinosAtribuidos,
+                                  mapaExercicios,
+                                  execucao,
+                                  mostrarCabecalhoSecao: false,
+                                ),
+                              );
+                            }
+
                             final filteredExercicios = exercicios
                                 .where(
                                   (e) =>
@@ -332,23 +383,67 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
                                 )
                                 .toList();
 
-                            if (filteredExercicios.isEmpty) {
-                              return Center(
-                                child: Text(
-                                  'Nenhum exercício encontrado.',
-                                  style: Theme.of(context).textTheme.bodyLarge,
-                                ),
+                            if (treinosAtribuidos.isEmpty) {
+                              if (filteredExercicios.isEmpty) {
+                                return Center(
+                                  child: Text(
+                                    'Nenhum exercício encontrado.',
+                                    style: Theme.of(context).textTheme.bodyLarge,
+                                  ),
+                                );
+                              }
+
+                              return ListView.builder(
+                                itemCount: filteredExercicios.length,
+                                itemBuilder: (context, index) {
+                                  return _buildExerciseTile(
+                                    filteredExercicios[index],
+                                    execucao,
+                                  );
+                                },
                               );
                             }
 
-                            return ListView.builder(
-                              itemCount: filteredExercicios.length,
-                              itemBuilder: (context, index) {
-                                return _buildExerciseTile(
-                                  filteredExercicios[index],
-                                  execucao,
-                                );
-                              },
+                            final prescribedWidgets = _buildPrescribedWidgets(
+                              context,
+                              treinosAtribuidos,
+                              mapaExercicios,
+                              execucao,
+                              mostrarCabecalhoSecao: true,
+                            );
+
+                            return ListView(
+                              children: [
+                                ...prescribedWidgets,
+                                const Divider(),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Catálogo Geral — $_categoryLabel',
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                ),
+                                const SizedBox(height: 12),
+                                if (filteredExercicios.isEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                    ),
+                                    child: Text(
+                                      'Nenhum exercício encontrado.',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodyLarge,
+                                    ),
+                                  )
+                                else
+                                  for (final exercicio in filteredExercicios)
+                                    _buildExerciseTile(exercicio, execucao),
+                              ],
                             );
                           },
                           loading: () =>
@@ -389,6 +484,94 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
         ],
       ),
     );
+  }
+
+  List<Widget> _buildPrescribedWidgets(
+    BuildContext context,
+    List<TreinoSugerido> treinos,
+    Map<String, Exercicio> mapaExercicios,
+    _ExecucaoAtiva execucao, {
+    required bool mostrarCabecalhoSecao,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final widgets = <Widget>[];
+
+    if (mostrarCabecalhoSecao) {
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            children: [
+              Icon(Icons.star, color: colorScheme.primary, size: 24),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Treinos Prescritos para Você',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    for (final treino in treinos) {
+      final detalhes = <String>[
+        if (treino.dificuldade.isNotEmpty) treino.dificuldade,
+        if (treino.tempoMedio.isNotEmpty) treino.tempoMedio,
+      ].join(' • ');
+
+      widgets.add(
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: colorScheme.primary, width: 2),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                treino.titulo,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: colorScheme.onPrimaryContainer,
+                ),
+              ),
+              if (detalhes.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  detalhes,
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+
+      for (final exercicioId in treino.exerciciosOrdenadosIds) {
+        final exercicio = mapaExercicios[exercicioId];
+        final item = treino.itemPorExercicioId(exercicioId);
+        if (exercicio != null) {
+          widgets.add(
+            _buildExerciseTile(exercicio, execucao, prescricao: item),
+          );
+        }
+      }
+    }
+
+    return widgets;
   }
 
   Widget _buildCategoryTab(IconData icon, String category) {
