@@ -2,7 +2,7 @@
   {
     "codigo": "coracao-cardio-01a",
     "nome": "Caminhada Orientada",
-    "descricao": "15 min de caminhada em ritmo constante com postura ereta e braços movimentando levemente.",
+    "descricao": "15 a 30 min de caminhada ou marcha contínua em ritmo constante com postura ereta e braços movimentando levemente.",
     "midia": "",
     "statusRealizado": false,
     "intensidade": 3,
@@ -32,6 +32,22 @@
     }
   },
   {
+    "codigo": "coracao-cardio-02b",
+    "nome": "Subida e Descida no Degrau",
+    "descricao": "3x de 1 min subindo e descendo um degrau baixo ou batente de forma alternada, mantendo apoio lateral seguro se necessário.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 5,
+    "categoria": {
+      "nome": "Coracao",
+      "icone": "favorite"
+    },
+    "tipo": {
+      "nome": "Cardio",
+      "icone": "directions_run"
+    }
+  },
+  {
     "codigo": "coracao-cardio-02a",
     "nome": "Polichinelo Adaptado",
     "descricao": "3x de 1 min alternando passos laterais abrindo e fechando os braços sem impacto.",
@@ -48,15 +64,15 @@
     }
   },
   {
-    "codigo": "coracao-cardio-03a",
-    "nome": "Elevação de Joelhos Sentado",
-    "descricao": "3x de 10 repetições. Sentado firmemente, eleve um joelho de cada vez de forma controlada.",
+    "codigo": "narua-cardio-01a",
+    "nome": "Caminhada na Praça",
+    "descricao": "20 min de caminhada ao ar livre em terreno plano e seguro.",
     "midia": "",
     "statusRealizado": false,
     "intensidade": 4,
     "categoria": {
-      "nome": "Coracao",
-      "icone": "favorite"
+      "nome": "NaRua",
+      "icone": "park"
     },
     "tipo": {
       "nome": "Cardio",
@@ -64,73 +80,9 @@
     }
   },
   {
-    "codigo": "musculo-forca-01a",
-    "nome": "Agachamento na Cadeira",
-    "descricao": "3x de 10 repetições. Sente e levante de uma cadeira firme mantendo a coluna alinhada.",
-    "midia": "",
-    "statusRealizado": false,
-    "intensidade": 6,
-    "categoria": {
-      "nome": "Musculo",
-      "icone": "fitness_center"
-    },
-    "tipo": {
-      "nome": "Forca",
-      "icone": "fitness_center"
-    }
-  },
-  {
-    "codigo": "musculo-forca-01b",
-    "nome": "Agachamento Livre Suave",
-    "descricao": "3x de 8 repetições. Agachamento controlado sem carga adicional.",
-    "midia": "",
-    "statusRealizado": false,
-    "intensidade": 6,
-    "categoria": {
-      "nome": "Musculo",
-      "icone": "fitness_center"
-    },
-    "tipo": {
-      "nome": "Forca",
-      "icone": "fitness_center"
-    }
-  },
-  {
-    "codigo": "musculo-forca-02a",
-    "nome": "Flexão de Braço na Parede",
-    "descricao": "3x de 8 repetições. Apoie as mãos na parede na largura dos ombros e empurre suavemente.",
-    "midia": "",
-    "statusRealizado": false,
-    "intensidade": 9,
-    "categoria": {
-      "nome": "Musculo",
-      "icone": "fitness_center"
-    },
-    "tipo": {
-      "nome": "Forca",
-      "icone": "fitness_center"
-    }
-  },
-  {
-    "codigo": "musculo-forca-03a",
-    "nome": "Elevação de Calcanhares",
-    "descricao": "3x de 12 repetições. Em pé apoiado na cadeira, eleve os calcanhares ficando na ponta dos pés.",
-    "midia": "",
-    "statusRealizado": false,
-    "intensidade": 3,
-    "categoria": {
-      "nome": "Musculo",
-      "icone": "fitness_center"
-    },
-    "tipo": {
-      "nome": "Forca",
-      "icone": "fitness_center"
-    }
-  },
-  {
     "codigo": "flexibilidade-alongamento-01a",
-    "nome": "Alongamento de Ombro e Braço",
-    "descricao": "Segure cada braço cruzado sobre o peito por 20 segundos respirando suavemente.",
+    "nome": "Alongamento de Ombro e Braços",
+    "descricao": "Segure cada braço cruzado sobre o peito e eleve os braços para cima por 30 segundos respirando suavemente.",
     "midia": "",
     "statusRealizado": false,
     "intensidade": 2,
@@ -146,7 +98,7 @@
   {
     "codigo": "flexibilidade-alongamento-02a",
     "nome": "Alongamento Posterior Sentado",
-    "descricao": "Sentado na ponta da cadeira, estenda uma perna e incline o tronco à frente por 20 segundos.",
+    "descricao": "Sentado na ponta da cadeira, estenda uma perna e incline o tronco à frente por 30 segundos em cada lado.",
     "midia": "",
     "statusRealizado": false,
     "intensidade": 2,
@@ -160,12 +112,140 @@
     }
   },
   {
+    "codigo": "coracao-cardio-03a",
+    "nome": "Extensão de Joelho Sentado",
+    "descricao": "3x de 10 repetições. Sentado firmemente na cadeira, estenda um joelho à frente (chute frontal) de forma controlada.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 4,
+    "categoria": {
+      "nome": "Coracao",
+      "icone": "favorite"
+    },
+    "tipo": {
+      "nome": "Cardio",
+      "icone": "directions_run"
+    }
+  },
+  {
+    "codigo": "osteo-along-01a",
+    "nome": "Alongamento de Quadríceps Apoiado",
+    "descricao": "Em pé apoiado em uma cadeira firme, flexione um joelho levando o calcanhar em direção aos glúteos e segure por 30 segundos cada perna.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 3,
+    "categoria": {
+      "nome": "Musculo",
+      "icone": "fitness_center"
+    },
+    "tipo": {
+      "nome": "Alongamento",
+      "icone": "self_improvement"
+    }
+  },
+  {
+    "codigo": "osteo-mobil-01a",
+    "nome": "Flexão de Joelho em Pé Apoiado",
+    "descricao": "3x de 30 seg. Em pé apoiado no encosto de uma cadeira, flexione um joelho para trás de forma ritmada e controlada, alternando as pernas.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 3,
+    "categoria": {
+      "nome": "Musculo",
+      "icone": "fitness_center"
+    },
+    "tipo": {
+      "nome": "Mobilidade",
+      "icone": "accessibility_new"
+    }
+  },
+  {
+    "codigo": "osteo-coluna-01a",
+    "nome": "Mobilidade da Coluna em 4 Apoios (Gato)",
+    "descricao": "3x de 30 seg. Em quatro apoios sobre um colchonete, arqueie suavemente a coluna para cima soltando o ar e retorne devagar inspirando.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 2,
+    "categoria": {
+      "nome": "Musculo",
+      "icone": "fitness_center"
+    },
+    "tipo": {
+      "nome": "Mobilidade",
+      "icone": "accessibility_new"
+    }
+  },
+  {
+    "codigo": "musculo-forca-01a",
+    "nome": "Sentar e Levantar da Cadeira",
+    "descricao": "3x de 10 repetições. Com os braços cruzados sobre o peito, sente e levante de uma cadeira firme mantendo a coluna alinhada.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 5,
+    "categoria": {
+      "nome": "Musculo",
+      "icone": "fitness_center"
+    },
+    "tipo": {
+      "nome": "Forca",
+      "icone": "fitness_center"
+    }
+  },
+  {
+    "codigo": "musculo-forca-01b",
+    "nome": "Agachamento Livre Suave",
+    "descricao": "3x de 8 repetições. Agachamento controlado sem carga adicional, mantendo os joelhos alinhados e o tronco estável.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 4,
+    "categoria": {
+      "nome": "Musculo",
+      "icone": "fitness_center"
+    },
+    "tipo": {
+      "nome": "Forca",
+      "icone": "fitness_center"
+    }
+  },
+  {
+    "codigo": "musculo-forca-03a",
+    "nome": "Elevação de Calcanhares",
+    "descricao": "3x de 12 repetições. Em pé apoiado na cadeira, eleve os calcanhares ficando na ponta dos pés e retorne devagar.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 3,
+    "categoria": {
+      "nome": "Musculo",
+      "icone": "fitness_center"
+    },
+    "tipo": {
+      "nome": "Forca",
+      "icone": "fitness_center"
+    }
+  },
+  {
+    "codigo": "musculo-forca-02a",
+    "nome": "Flexão de Braço na Parede",
+    "descricao": "3x de 8 repetições. Apoie as mãos na parede na largura dos ombros, aproxime o peito devagar e empurre suavemente.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 4,
+    "categoria": {
+      "nome": "Musculo",
+      "icone": "fitness_center"
+    },
+    "tipo": {
+      "nome": "Forca",
+      "icone": "fitness_center"
+    }
+  },
+  {
     "codigo": "equilibrio-estabilidade-01a",
     "nome": "Postura do Flamingo",
     "descricao": "3x de 20 seg sustentando o corpo em uma perna só com apoio de segurança na cadeira.",
     "midia": "",
     "statusRealizado": false,
-    "intensidade": 5,
+    "intensidade": 3,
     "categoria": {
       "nome": "Equilibrio",
       "icone": "balance"
@@ -176,19 +256,115 @@
     }
   },
   {
-    "codigo": "narua-cardio-01a",
-    "nome": "Caminhada na Praça",
-    "descricao": "20 min de caminhada ao ar livre em terreno plano e seguro.",
+    "codigo": "musculo-perna-03a",
+    "nome": "Abdução Lateral de Perna Apoiado",
+    "descricao": "3x de 10 repetições cada lado. Em pé apoiado no encosto de uma cadeira, eleve uma perna lateralmente mantendo o tronco ereto e retorne devagar.",
     "midia": "",
     "statusRealizado": false,
-    "intensidade": 3,
+    "intensidade": 4,
     "categoria": {
-      "nome": "NaRua",
-      "icone": "park"
+      "nome": "Musculo",
+      "icone": "fitness_center"
     },
     "tipo": {
-      "nome": "Cardio",
-      "icone": "directions_run"
+      "nome": "Forca",
+      "icone": "fitness_center"
+    }
+  },
+  {
+    "codigo": "musculo-gluteo-01a",
+    "nome": "Elevação Pélvica Deitado (Ponte)",
+    "descricao": "3x de 10 repetições. Deitado de costas com os joelhos flexionados e pés apoiados, eleve o quadril suavemente contraindo os glúteos e desça devagar.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 4,
+    "categoria": {
+      "nome": "Musculo",
+      "icone": "fitness_center"
+    },
+    "tipo": {
+      "nome": "Forca",
+      "icone": "fitness_center"
+    }
+  },
+  {
+    "codigo": "musculo-perna-04a",
+    "nome": "Elevação de Perna Estendida Deitado",
+    "descricao": "3x de 10 repetições cada perna. Deitado de costas com uma perna dobrada e a outra estendida, eleve a perna estendida até a altura do joelho oposto e desça lentamente.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 5,
+    "categoria": {
+      "nome": "Musculo",
+      "icone": "fitness_center"
+    },
+    "tipo": {
+      "nome": "Forca",
+      "icone": "fitness_center"
+    }
+  },
+  {
+    "codigo": "musculo-abdomen-01a",
+    "nome": "Abdominal Curto com Joelhos Flexionados",
+    "descricao": "3x de 10 repetições. Deitado de costas com os joelhos dobrados e pés apoiados, eleve levemente os ombros do colchonete expirando o ar e retorne com controle.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 5,
+    "categoria": {
+      "nome": "Musculo",
+      "icone": "fitness_center"
+    },
+    "tipo": {
+      "nome": "Core",
+      "icone": "fitness_center"
+    }
+  },
+  {
+    "codigo": "pulmonar-resp-01a",
+    "nome": "Respiração Profunda Nasal-Oral com Braços",
+    "descricao": "3x de 45 seg. Sentado com a postura ereta, inspire profundamente pelo nariz elevando os braços e expire devagar pela boca abaixando os braços.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 2,
+    "categoria": {
+      "nome": "Pulmonar",
+      "icone": "air"
+    },
+    "tipo": {
+      "nome": "Respiracao",
+      "icone": "air"
+    }
+  },
+  {
+    "codigo": "pulmonar-balao-01a",
+    "nome": "Treino Expiratório com Bexiga",
+    "descricao": "3x de 30 seg. Sentado confortavelmente, inspire pelo nariz e sopre suavemente dentro de uma bexiga para fortalecer a musculatura respiratória, pausando se sentir tontura.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 4,
+    "categoria": {
+      "nome": "Pulmonar",
+      "icone": "air"
+    },
+    "tipo": {
+      "nome": "Respiracao",
+      "icone": "air"
+    }
+  },
+  {
+    "codigo": "cognitivo-relax-01a",
+    "nome": "Relaxamento Consciente com Música Calma",
+    "descricao": "10 min em ambiente tranquilo. Sentado ou deitado com música suave, mantenha os olhos fechados e concentre a atenção na respiração lenta e no relaxamento muscular.",
+    "midia": "",
+    "statusRealizado": false,
+    "intensidade": 1,
+    "categoria": {
+      "nome": "Mente",
+      "icone": "self_improvement"
+    },
+    "tipo": {
+      "nome": "Relaxamento",
+      "icone": "self_improvement"
     }
   }
 ]
