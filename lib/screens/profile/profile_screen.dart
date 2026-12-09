@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../config/app_environment.dart';
+import '../../core/constants/exercise_constants.dart';
 import '../../providers/accessibility_provider.dart';
 import '../../providers/tts_provider.dart';
 import '../../providers/auth_provider.dart';
@@ -130,6 +131,38 @@ class ProfileScreen extends ConsumerWidget {
             onTap: () {},
           ),
           const SizedBox(height: 48),
+          userDataAsync.maybeWhen(
+            data: (pessoa) {
+              final role = pessoa?.role.trim().toLowerCase();
+              if (papeisPrescritoresTreino.contains(role)) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Painel do Personal',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    const Divider(),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      onPressed: () => context.push('/prescribe-workout'),
+                      icon: const Icon(Icons.assignment_add),
+                      label: const Text('Prescrever Treino Sugerido'),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                );
+              }
+              return const SizedBox.shrink();
+            },
+            orElse: () => const SizedBox.shrink(),
+          ),
           userDataAsync.maybeWhen(
             data: (pessoa) {
               if (pessoa?.role == 'admin') {

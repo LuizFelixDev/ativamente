@@ -10,6 +10,7 @@ import 'screens/home/home_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/workout/edit_exercise_screen.dart';
 import 'screens/workout/exercise_detail_screen.dart';
+import 'screens/workout/prescribe_workout_screen.dart';
 import 'screens/workout/workout_screen.dart';
 import 'screens/admin/add_user_screen.dart';
 import 'screens/profile/edit_profile_screen.dart';
@@ -53,6 +54,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/workout/outdoor',
         builder: (context, state) => const WorkoutScreen(category: 'NaRua'),
+      ),
+      GoRoute(
+        path: '/workout/suggested',
+        builder: (context, state) => const WorkoutScreen(category: 'Sugeridos'),
+      ),
+      GoRoute(
+        path: '/prescribe-workout',
+        builder: (context, state) => const PrescribeWorkoutScreen(),
       ),
       GoRoute(
         path: '/exercise/:id',
