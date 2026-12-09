@@ -5,8 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import '../config/app_environment.dart';
+import '../models/exercicio.dart';
 import 'auth_provider.dart';
 import 'firestore_provider.dart';
+
+/// Carrega o conteúdo JSON do catálogo inicial de exercícios.
+/// Pode ser sobrescrito em testes para simular atualizações de catálogo.
+final seedExercisesJsonProvider = Provider<Future<String> Function()>((ref) {
+  return () => rootBundle.loadString('assets/data/exercises.json');
+});
 
 final seedDatabaseProvider = Provider<Future<void> Function()>((ref) {
   return () async {
@@ -52,22 +59,49 @@ final seedDatabaseProvider = Provider<Future<void> Function()>((ref) {
       }
     }
 
-    // 3. Povoa o catálogo de exercícios com permissão de Admin
+    // 3. Povoa o catálogo de exercícios por ID fixo (upsert idempotente via merge)
     try {
-      final jsonString = await rootBundle.loadString('assets/data/exercises.json');
+      final jsonString = await ref.read(seedExercisesJsonProvider)();
       final List<dynamic> jsonList = jsonDecode(jsonString);
+      final codigosProcessados = <String>{};
+      final batch = firestore.batch();
+      var totalValidos = 0;
 
-      for (var item in jsonList) {
-        if (item is Map<String, dynamic>) {
-          final codigo = item['codigo'] as String? ?? '';
-          if (codigo.isNotEmpty) {
-            await exerciciosCollection.doc(codigo).set(item, SetOptions(merge: true));
-          } else {
-            await exerciciosCollection.add(item);
-          }
+      for (final rawItem in jsonList) {
+        if (rawItem is! Map<String, dynamic>) {
+          debugPrint('⚠️ [Seed] Item ignorado por não ser um objeto JSON válido.');
+          continue;
         }
+
+        final codigo = (rawItem['codigo'] as String? ?? '').trim();
+        if (codigo.isEmpty) {
+          debugPrint('⚠️ [Seed] Exercício ignorado por não possuir "codigo" fixo (evita duplicação).');
+          continue;
+        }
+
+        if (!codigosProcessados.add(codigo)) {
+          debugPrint('⚠️ [Seed] Código duplicado "$codigo" ignorado no JSON de seed.');
+          continue;
+        }
+
+        // Valida o contrato do modelo (ex.: intensidade 1..10) antes do upsert.
+        Exercicio.fromJson(rawItem, codigo);
+
+        final dadosNormalizados = Map<String, dynamic>.from(rawItem)
+          ..['codigo'] = codigo;
+
+        batch.set(
+          exerciciosCollection.doc(codigo),
+          dadosNormalizados,
+          SetOptions(merge: true),
+        );
+        totalValidos++;
       }
-      debugPrint('✅ [Seed] ${jsonList.length} exercícios semeados/atualizados no Firestore.');
+
+      if (totalValidos > 0) {
+        await batch.commit();
+      }
+      debugPrint('✅ [Seed] $totalValidos exercícios semeados/atualizados no Firestore.');
     } catch (e) {
       debugPrint('❌ Erro ao carregar ou semear exercises.json: $e');
     }
