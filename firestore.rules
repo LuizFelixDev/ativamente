@@ -89,13 +89,14 @@ service cloud.firestore {
       );
     }
 
-    /// Verifica se o usuário é instrutor/trainer ou administrador
+    /// Verifica se o usuário é instrutor/personal trainer ou administrador
     function isTrainer() {
       return isAuthenticated() && (
         isAdmin() ||
-        (('role' in request.auth.token) && request.auth.token.role == 'trainer') ||
+        (('role' in request.auth.token) && request.auth.token.role in ['trainer', 'personal']) ||
         (('trainer' in request.auth.token) && request.auth.token.trainer == true) ||
-        (userProfileExists() && ('role' in getUserData()) && getUserData().role == 'trainer')
+        (('personal' in request.auth.token) && request.auth.token.personal == true) ||
+        (userProfileExists() && ('role' in getUserData()) && getUserData().role in ['trainer', 'personal'])
       );
     }
 
@@ -179,8 +180,8 @@ service cloud.firestore {
         'notificacoes', 'criadoEm', 'createdAt', 'atualizadoEm', 'updatedAt'
       ]) &&
       ('nome' in data) && data.nome is string && data.nome.size() >= 1 && data.nome.size() <= 150 &&
-      (!('role' in data) || data.role in ['user', 'idoso', 'trainer', 'admin']) &&
-      (!('tipoUsuario' in data) || data.tipoUsuario in ['user', 'idoso', 'trainer', 'admin']) &&
+      (!('role' in data) || data.role in ['user', 'idoso', 'trainer', 'personal', 'admin']) &&
+      (!('tipoUsuario' in data) || data.tipoUsuario in ['user', 'idoso', 'trainer', 'personal', 'admin']) &&
       isValidOptionalString(data, 'cpf', 20) &&
       isValidOptionalString(data, 'nomeLogin', 150) &&
       isValidOptionalString(data, 'email', 150) &&
@@ -195,6 +196,30 @@ service cloud.firestore {
       isValidOptionalString(data, 'freqAtivFisica', 200) &&
       isValidOptionalString(data, 'histEsportivo', 500) &&
       isValidOptionalList(data, 'notificacoes', 100) &&
+      isValidOptionalTimestamp(data, 'criadoEm') &&
+      isValidOptionalTimestamp(data, 'createdAt') &&
+      isValidOptionalTimestamp(data, 'atualizadoEm') &&
+      isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    /// Validação estrita de esquema para a entidade TreinoSugerido
+    function isValidTreinoSugerido(data) {
+      return data.keys().hasOnly([
+        'titulo', 'numRepeticao', 'numSerie', 'tempoMedio', 'dificuldade',
+        'exercicios_ids', 'alunoUid', 'alunoNome', 'personalUid', 'itens',
+        'criadoEm', 'createdAt', 'atualizadoEm', 'updatedAt'
+      ]) &&
+      data.keys().hasAll(['titulo', 'exercicios_ids', 'alunoUid']) &&
+      data.titulo is string && data.titulo.size() >= 1 && data.titulo.size() <= 150 &&
+      data.alunoUid is string && data.alunoUid.size() >= 1 && data.alunoUid.size() <= 128 &&
+      data.exercicios_ids is list && data.exercicios_ids.size() >= 1 && data.exercicios_ids.size() <= 50 &&
+      isValidOptionalNumber(data, 'numRepeticao', 0, 1000) &&
+      isValidOptionalNumber(data, 'numSerie', 0, 100) &&
+      isValidOptionalString(data, 'tempoMedio', 50) &&
+      isValidOptionalString(data, 'dificuldade', 50) &&
+      isValidOptionalString(data, 'alunoNome', 150) &&
+      isValidOptionalString(data, 'personalUid', 128) &&
+      isValidOptionalList(data, 'itens', 50) &&
       isValidOptionalTimestamp(data, 'criadoEm') &&
       isValidOptionalTimestamp(data, 'createdAt') &&
       isValidOptionalTimestamp(data, 'atualizadoEm') &&
@@ -238,8 +263,8 @@ service cloud.firestore {
     // Coleção: Pessoas
     // Perfis individuais dos usuários (contém PII e dados de saúde)
     match /Pessoas/{userId} {
-      // Proteção de PII: somente o próprio dono ou administradores podem ler
-      allow read: if isOwner(userId) || isAdmin();
+      // Proteção de PII: dono, personal/trainer (para selecionar alunos) ou administradores
+      allow read: if isOwner(userId) || isTrainer() || isAdmin();
 
       // Criação: o próprio usuário ao cadastrar (com papel comum) ou admin criando perfis secundários
       allow create: if isAuthenticated() &&
@@ -253,6 +278,18 @@ service cloud.firestore {
 
       // Exclusão: restrita exclusivamente a administradores
       allow delete: if isAdmin();
+    }
+
+    // Coleção: TreinosSugeridos
+    // Fichas de treino personalizadas prescritas pelo personal trainer para um aluno idoso
+    match /TreinosSugeridos/{treinoId} {
+      // Leitura: personal/admin veem todas as fichas; o aluno vê apenas as atribuídas ao seu uid
+      allow read: if isTrainer() || (isAuthenticated() && resource.data.alunoUid == request.auth.uid);
+
+      // Escrita: restrita exclusivamente a personal/trainer ou admin
+      allow create: if isTrainer() && isValidTreinoSugerido(request.resource.data);
+      allow update: if isTrainer() && isValidTreinoSugerido(request.resource.data);
+      allow delete: if isTrainer();
     }
   }
 }

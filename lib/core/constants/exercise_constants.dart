@@ -20,5 +20,8 @@ const defaultExerciseTypes = <(String, String)>[
 ];
 
 /// Papéis autorizados a gerenciar/editar exercícios.
-const papeisEditoresExercicio = {'trainer', 'admin'};
+const papeisEditoresExercicio = {'trainer', 'personal', 'admin'};
+
+/// Papéis autorizados a prescrever e gerenciar treinos sugeridos.
+const papeisPrescritoresTreino = {'trainer', 'personal', 'admin'};
 
