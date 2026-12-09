@@ -17,6 +17,8 @@ const rotasDoApp = [
   '/home',
   '/workout',
   '/workout/outdoor',
+  '/workout/suggested',
+  '/prescribe-workout',
   '/profile',
   '/edit-profile',
   '/add-user',

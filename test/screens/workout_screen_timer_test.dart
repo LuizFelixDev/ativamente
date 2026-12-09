@@ -40,6 +40,9 @@ void main() {
       overrides: [
         nowProvider.overrideWithValue(relogio),
         exerciciosProvider.overrideWith((ref) => Stream.value(exercicios)),
+        treinosSugeridosAlunoProvider.overrideWith(
+          (ref) => Stream.value(const []),
+        ),
         readScreenProvider.overrideWith((ref, text) => () {}),
       ],
     );

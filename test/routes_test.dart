@@ -29,6 +29,9 @@ void main() {
         authStateProvider.overrideWith((ref) => Stream.value(usuario)),
         userDataProvider.overrideWith((ref) => Stream.value(null)),
         exerciciosProvider.overrideWith((ref) => Stream.value(const [])),
+        treinosSugeridosAlunoProvider.overrideWith(
+          (ref) => Stream.value(const []),
+        ),
         readScreenProvider.overrideWith((ref, text) => () {}),
       ],
     );

@@ -52,6 +52,9 @@ void main() {
           exerciciosProvider.overrideWith(
             (ref) => Stream.value([testExercicio]),
           ),
+          treinosSugeridosAlunoProvider.overrideWith(
+            (ref) => Stream.value(const []),
+          ),
           readScreenProvider.overrideWith((ref, text) => () {}),
         ],
       );
@@ -113,6 +116,9 @@ void main() {
           exerciciosProvider.overrideWith(
             (ref) => Stream.value([testExercicio]),
           ),
+          treinosSugeridosAlunoProvider.overrideWith(
+            (ref) => Stream.value(const []),
+          ),
           readScreenProvider.overrideWith((ref, text) => () {}),
         ],
       );
@@ -162,6 +168,9 @@ void main() {
         overrides: [
           exerciciosProvider.overrideWith(
             (ref) => Stream.value([testExercicio]),
+          ),
+          treinosSugeridosAlunoProvider.overrideWith(
+            (ref) => Stream.value(const []),
           ),
           readScreenProvider.overrideWith((ref, text) => () {}),
         ],

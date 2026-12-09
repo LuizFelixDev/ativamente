@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:app_academia/models/treino_sugerido.dart';
 import 'package:app_academia/providers/auth_provider.dart';
+import 'package:app_academia/providers/firestore_provider.dart';
 import 'package:app_academia/providers/tts_provider.dart';
 import 'package:app_academia/screens/home/home_screen.dart';
 
@@ -12,7 +14,11 @@ void main() {
 
   late List<String> lidos;
 
-  Future<void> pumpHome(WidgetTester tester, {String nome = 'Maria'}) async {
+  Future<void> pumpHome(
+    WidgetTester tester, {
+    String nome = 'Maria',
+    List<TreinoSugerido> treinosAtribuidos = const [],
+  }) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -24,6 +30,9 @@ void main() {
     final container = novoContainer(
       overrides: [
         userDisplayNameProvider.overrideWithValue(nome),
+        treinosSugeridosAlunoProvider.overrideWith(
+          (ref) => Stream.value(treinosAtribuidos),
+        ),
         readScreenProvider.overrideWith(
           (ref, text) =>
               () => lidos.add(text),
@@ -70,16 +79,62 @@ void main() {
     expect(find.text(rotuloRota('/workout/outdoor')), findsOneWidget);
   });
 
-  testWidgets('cartões ainda não implementados não navegam', (tester) async {
+  testWidgets('cartão Treinos Sugeridos navega para /workout/suggested', (
+    tester,
+  ) async {
     await pumpHome(tester);
 
     await tester.tap(find.text('Treinos\nSugeridos'));
     await tester.pumpAndSettle();
+
+    expect(find.text(rotuloRota('/workout/suggested')), findsOneWidget);
+  });
+
+  testWidgets('botão de notificações ainda não navega', (tester) async {
+    await pumpHome(tester);
+
     await tester.tap(find.byIcon(Icons.notifications));
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);
   });
+
+  testWidgets(
+    'exibe treinos prescritos ao aluno em destaque antes do catálogo geral (Issue #84)',
+    (tester) async {
+      await pumpHome(
+        tester,
+        treinosAtribuidos: [
+          TreinoSugerido(
+            id: 't-1',
+            titulo: 'Ficha Especial da Maria',
+            dificuldade: 'Leve',
+            tempoMedio: '20 min',
+            exerciciosIds: const ['ex-1', 'ex-2'],
+            alunoUid: 'uid-maria',
+          ),
+        ],
+      );
+
+      final destaque = find.text('Seus Treinos Prescritos');
+      final ficha = find.text('Ficha Especial da Maria');
+      final treinosEmCasa = find.text('Treinos em\nCasa');
+
+      expect(destaque, findsOneWidget);
+      expect(ficha, findsOneWidget);
+      expect(find.text('2 exercícios • Leve • 20 min'), findsOneWidget);
+
+      // Destaque aparece acima do catálogo geral
+      expect(
+        tester.getTopLeft(ficha).dy,
+        lessThan(tester.getTopLeft(treinosEmCasa).dy),
+      );
+
+      await tester.tap(ficha);
+      await tester.pumpAndSettle();
+      expect(find.text(rotuloRota('/workout/suggested')), findsOneWidget);
+    },
+  );
 
   testWidgets('aba Perfil navega para /profile; Início permanece na Home', (
     tester,

@@ -65,5 +65,50 @@ void main() {
       });
       expect(TreinoSugerido.fromJson(json, 't1').toJson(), json);
     });
+
+    test('preserva alunoUid, personalUid e itens ordenados na serialização (Issue #84)', () {
+      const item1 = ItemTreinoSugerido(
+        exercicioId: 'ex-2',
+        exercicioNome: 'Agachamento na Cadeira',
+        series: 3,
+        repeticoes: 10,
+        tempoAlvo: '8 min',
+      );
+      const item2 = ItemTreinoSugerido(
+        exercicioId: 'ex-1',
+        exercicioNome: 'Caminhada Leve',
+        tempoAlvo: '15 min',
+      );
+
+      final treino = TreinoSugerido(
+        id: 't-prescrito',
+        titulo: 'Ficha da Dona Ana',
+        numSerie: 3,
+        numRepeticao: 10,
+        tempoMedio: '25 min',
+        dificuldade: 'Leve',
+        alunoUid: 'uid-ana',
+        alunoNome: 'Dona Ana',
+        personalUid: 'uid-personal',
+        itens: const [item1, item2],
+      );
+
+      final json = treino.toJson();
+      final restaurado = TreinoSugerido.fromJson(json, 't-prescrito');
+
+      expect(restaurado.alunoUid, 'uid-ana');
+      expect(restaurado.alunoNome, 'Dona Ana');
+      expect(restaurado.personalUid, 'uid-personal');
+      expect(restaurado.exerciciosOrdenadosIds, ['ex-2', 'ex-1']);
+      expect(restaurado.itens, hasLength(2));
+      expect(
+        restaurado.itemPorExercicioId('ex-2')?.resumoPrescricao,
+        '3 séries × 10 repetições • Tempo alvo: 8 min',
+      );
+      expect(
+        restaurado.itemPorExercicioId('ex-1')?.resumoPrescricao,
+        'Tempo alvo: 15 min',
+      );
+    });
   });
 }

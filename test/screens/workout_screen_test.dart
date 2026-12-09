@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app_academia/models/exercicio.dart';
+import 'package:app_academia/models/treino_sugerido.dart';
 import 'package:app_academia/providers/firestore_provider.dart';
 import 'package:app_academia/providers/tts_provider.dart';
 import 'package:app_academia/screens/workout/workout_screen.dart';
@@ -39,6 +40,9 @@ void main() {
             exerciciosProvider.overrideWith(
               (ref) => Stream.value([exercicioAoArLivre, exercicioEmCasa]),
             ),
+            treinosSugeridosAlunoProvider.overrideWith(
+              (ref) => Stream.value(const []),
+            ),
             readScreenProvider.overrideWith(
               (ref, text) =>
                   () => lidos.add(text),
@@ -69,6 +73,9 @@ void main() {
           overrides: [
             exerciciosProvider.overrideWith(
               (ref) => Stream.value([exercicioAoArLivre, exercicioEmCasa]),
+            ),
+            treinosSugeridosAlunoProvider.overrideWith(
+              (ref) => Stream.value(const []),
             ),
             readScreenProvider.overrideWith(
               (ref, text) =>
@@ -101,6 +108,9 @@ void main() {
         ProviderScope(
           overrides: [
             exerciciosProvider.overrideWith((ref) => Stream.value(const [])),
+            treinosSugeridosAlunoProvider.overrideWith(
+              (ref) => Stream.value(const []),
+            ),
           ],
           child: MaterialApp(
             theme: AppTheme.highContrastTheme,
@@ -191,6 +201,9 @@ void main() {
                   Exception('FirebaseException: PERMISSION_DENIED'),
                 ),
               ),
+              treinosSugeridosAlunoProvider.overrideWith(
+                (ref) => Stream.value(const []),
+              ),
             ],
             child: MaterialApp(
               theme: AppTheme.highContrastTheme,
@@ -223,6 +236,128 @@ void main() {
       } finally {
         debugPrint = originalDebugPrint;
       }
+    },
+  );
+
+  testWidgets(
+    'Exibe treinos prescritos ao aluno em destaque antes do catálogo geral na ordem definida (Issue #84)',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(900, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ex1 = Exercicio(
+        id: 'ex-1',
+        nome: 'Caminhada Leve',
+        descricao: 'Caminhada tranquila.',
+        midia: '',
+        categoria: Categoria(nome: 'Coracao', icone: 'favorite'),
+        tipo: Tipo(nome: 'Cardio', icone: 'directions_run'),
+        intensidade: 3,
+      );
+      final ex2 = Exercicio(
+        id: 'ex-2',
+        nome: 'Agachamento na Cadeira',
+        descricao: 'Fortalecimento de pernas.',
+        midia: '',
+        categoria: Categoria(nome: 'Musculo', icone: 'fitness_center'),
+        tipo: Tipo(nome: 'Forca', icone: 'fitness_center'),
+        intensidade: 6,
+      );
+
+      final treinoAtribuido = TreinoSugerido(
+        id: 'ficha-1',
+        titulo: 'Ficha Personalizada Manhã',
+        dificuldade: 'Leve',
+        tempoMedio: '20 min',
+        alunoUid: 'uid-aluno',
+        itens: const [
+          ItemTreinoSugerido(
+            exercicioId: 'ex-2',
+            exercicioNome: 'Agachamento na Cadeira',
+            series: 3,
+            repeticoes: 10,
+            tempoAlvo: '8 min',
+          ),
+          ItemTreinoSugerido(
+            exercicioId: 'ex-1',
+            exercicioNome: 'Caminhada Leve',
+            tempoAlvo: '12 min',
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            exerciciosProvider.overrideWith((ref) => Stream.value([ex1, ex2])),
+            treinosSugeridosAlunoProvider.overrideWith(
+              (ref) => Stream.value([treinoAtribuido]),
+            ),
+            readScreenProvider.overrideWith((ref, text) => () {}),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.theme,
+            home: const WorkoutScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final cabecalhoPrescrito = find.text('Treinos Prescritos para Você');
+      final cabecalhoCatalogo = find.text('Catálogo Geral — Coração');
+      final tituloFicha = find.text('Ficha Personalizada Manhã');
+      final metaEx2 = find.text('3 séries × 10 repetições • Tempo alvo: 8 min');
+      final metaEx1 = find.text('Tempo alvo: 12 min');
+
+      expect(cabecalhoPrescrito, findsOneWidget);
+      expect(tituloFicha, findsOneWidget);
+      expect(metaEx2, findsOneWidget);
+      expect(metaEx1, findsOneWidget);
+      expect(cabecalhoCatalogo, findsOneWidget);
+
+      // Seção prescrita aparece acima do catálogo geral
+      expect(
+        tester.getTopLeft(cabecalhoPrescrito).dy,
+        lessThan(tester.getTopLeft(cabecalhoCatalogo).dy),
+      );
+
+      // Ordem prescrita preservada: ex-2 (Agachamento) antes de ex-1 (Caminhada)
+      expect(
+        tester.getTopLeft(metaEx2).dy,
+        lessThan(tester.getTopLeft(metaEx1).dy),
+      );
+    },
+  );
+
+  testWidgets(
+    'Rota de Treinos Sugeridos exibe mensagem amigável quando não há fichas atribuídas',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            exerciciosProvider.overrideWith((ref) => Stream.value(const [])),
+            treinosSugeridosAlunoProvider.overrideWith(
+              (ref) => Stream.value(const []),
+            ),
+            readScreenProvider.overrideWith((ref, text) => () {}),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.theme,
+            home: const WorkoutScreen(category: 'Sugeridos'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Treinos Prescritos'), findsOneWidget);
+      expect(
+        find.text('Nenhum treino sugerido foi atribuído a você ainda.'),
+        findsOneWidget,
+      );
     },
   );
 }

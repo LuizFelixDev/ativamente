@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import '../core/constants/exercise_constants.dart';
 import '../models/exercicio.dart';
 import '../models/pessoa.dart';
@@ -90,13 +89,7 @@ final alunosIdososProvider = StreamProvider<List<Pessoa>>((ref) {
 final treinosSugeridosAlunoProvider = StreamProvider<List<TreinoSugerido>>((
   ref,
 ) {
-  User? user;
-  try {
-    user = ref.watch(authStateProvider).value;
-  } catch (_) {
-    // Em testes de widget isolados sem Firebase inicializado, evita falhar.
-    return Stream.value(const []);
-  }
+  final user = ref.watch(authStateProvider).asData?.value;
   if (user == null) {
     return Stream.value(const []);
   }
