@@ -89,13 +89,14 @@ service cloud.firestore {
       );
     }
 
-    /// Verifica se o usuário é instrutor/trainer ou administrador
+    /// Verifica se o usuário é instrutor/personal trainer ou administrador
     function isTrainer() {
       return isAuthenticated() && (
         isAdmin() ||
-        (('role' in request.auth.token) && request.auth.token.role == 'trainer') ||
+        (('role' in request.auth.token) && request.auth.token.role in ['trainer', 'personal']) ||
         (('trainer' in request.auth.token) && request.auth.token.trainer == true) ||
-        (userProfileExists() && ('role' in getUserData()) && getUserData().role == 'trainer')
+        (('personal' in request.auth.token) && request.auth.token.personal == true) ||
+        (userProfileExists() && ('role' in getUserData()) && getUserData().role in ['trainer', 'personal'])
       );
     }
 
@@ -179,8 +180,8 @@ service cloud.firestore {
         'notificacoes', 'criadoEm', 'createdAt', 'atualizadoEm', 'updatedAt'
       ]) &&
       ('nome' in data) && data.nome is string && data.nome.size() >= 1 && data.nome.size() <= 150 &&
-      (!('role' in data) || data.role in ['user', 'idoso', 'trainer', 'admin']) &&
-      (!('tipoUsuario' in data) || data.tipoUsuario in ['user', 'idoso', 'trainer', 'admin']) &&
+      (!('role' in data) || data.role in ['user', 'idoso', 'trainer', 'personal', 'admin']) &&
+      (!('tipoUsuario' in data) || data.tipoUsuario in ['user', 'idoso', 'trainer', 'personal', 'admin']) &&
       isValidOptionalString(data, 'cpf', 20) &&
       isValidOptionalString(data, 'nomeLogin', 150) &&
       isValidOptionalString(data, 'email', 150) &&
@@ -195,6 +196,26 @@ service cloud.firestore {
       isValidOptionalString(data, 'freqAtivFisica', 200) &&
       isValidOptionalString(data, 'histEsportivo', 500) &&
       isValidOptionalList(data, 'notificacoes', 100) &&
+      isValidOptionalTimestamp(data, 'criadoEm') &&
+      isValidOptionalTimestamp(data, 'createdAt') &&
+      isValidOptionalTimestamp(data, 'atualizadoEm') &&
+      isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    /// Validação estrita de esquema para a entidade RegistroAtivDia
+    function isValidRegistroAtivDia(data) {
+      return data.keys().hasOnly([
+        'data', 'horaInicio', 'duracao', 'ownerPessoa_id',
+        'ownerExercicio_id', 'ownerTreinoSugerido_id',
+        'criadoEm', 'createdAt', 'atualizadoEm', 'updatedAt'
+      ]) &&
+      data.keys().hasAll(['data', 'duracao', 'ownerPessoa_id']) &&
+      data.data is string && data.data.size() >= 1 && data.data.size() <= 30 &&
+      data.duracao is string && data.duracao.size() <= 30 &&
+      data.ownerPessoa_id is string && data.ownerPessoa_id.size() >= 1 && data.ownerPessoa_id.size() <= 128 &&
+      isValidOptionalString(data, 'horaInicio', 20) &&
+      isValidOptionalString(data, 'ownerExercicio_id', 128) &&
+      isValidOptionalString(data, 'ownerTreinoSugerido_id', 128) &&
       isValidOptionalTimestamp(data, 'criadoEm') &&
       isValidOptionalTimestamp(data, 'createdAt') &&
       isValidOptionalTimestamp(data, 'atualizadoEm') &&
@@ -238,8 +259,8 @@ service cloud.firestore {
     // Coleção: Pessoas
     // Perfis individuais dos usuários (contém PII e dados de saúde)
     match /Pessoas/{userId} {
-      // Proteção de PII: somente o próprio dono ou administradores podem ler
-      allow read: if isOwner(userId) || isAdmin();
+      // Proteção de PII: dono, personal/trainer (para acompanhar alunos) ou administradores
+      allow read: if isOwner(userId) || isTrainer() || isAdmin();
 
       // Criação: o próprio usuário ao cadastrar (com papel comum) ou admin criando perfis secundários
       allow create: if isAuthenticated() &&
@@ -253,6 +274,24 @@ service cloud.firestore {
 
       // Exclusão: restrita exclusivamente a administradores
       allow delete: if isAdmin();
+    }
+
+    // Coleção: RegistrosAtivDia
+    // Histórico diário de exercícios concluídos pelos alunos idosos
+    match /RegistrosAtivDia/{registroId} {
+      // Leitura: próprio aluno dono do registro, personal/trainer ou admin
+      allow read: if isTrainer() || isAdmin() || (isAuthenticated() && resource.data.ownerPessoa_id == request.auth.uid);
+
+      // Criação: o próprio aluno para seu uid, ou personal/admin
+      allow create: if isAuthenticated() &&
+                    isValidRegistroAtivDia(request.resource.data) &&
+                    (isTrainer() || isAdmin() || request.resource.data.ownerPessoa_id == request.auth.uid);
+
+      // Atualização/exclusão: próprio aluno dono ou personal/admin
+      allow update: if isAuthenticated() &&
+                    isValidRegistroAtivDia(request.resource.data) &&
+                    (isTrainer() || isAdmin() || resource.data.ownerPessoa_id == request.auth.uid);
+      allow delete: if isTrainer() || isAdmin() || (isAuthenticated() && resource.data.ownerPessoa_id == request.auth.uid);
     }
   }
 }
