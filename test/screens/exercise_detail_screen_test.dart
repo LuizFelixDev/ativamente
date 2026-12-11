@@ -429,4 +429,151 @@ void main() {
       expect(textosLidosPeloTts.single, contains('Intensidade: Intenso'));
     });
   });
+
+  group('ExerciseDetailScreen - Mídia Demonstrativa e Acessibilidade (Issue #86)', () {
+    Future<void> abrirComExercicio(
+      WidgetTester tester,
+      Exercicio exercicio, {
+      ThemeData? theme,
+    }) async {
+      final container = ProviderContainer(
+        overrides: [
+          nowProvider.overrideWithValue(relogio),
+          userDataProvider.overrideWith((ref) => Stream.value(null)),
+          exerciciosProvider.overrideWith((ref) => Stream.value([exercicio])),
+          readScreenProvider.overrideWith((ref, text) {
+            return () => textosLidosPeloTts.add(text);
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: theme ?? AppTheme.theme,
+            home: ExerciseDetailScreen(exerciseId: exercicio.id),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'exibe imagem demonstrativa real local, expõe Semantics e inclui descrição no TTS',
+      (tester) async {
+        final semanticsHandle = tester.ensureSemantics();
+        try {
+          final exComAsset = Exercicio(
+            id: 'musculo-forca-01a',
+            codigo: 'musculo-forca-01a',
+            nome: 'Agachamento na Cadeira',
+            descricao: 'Sente e levante mantendo a coluna alinhada.',
+            midia: 'assets/images/exercises/musculo-forca-01a.jpg',
+            midiaDescricao:
+                'Sequência em três fotos de idoso sentando e levantando de cadeira firme.',
+            intensidade: 6,
+            categoria: Categoria(nome: 'Musculo', icone: 'fitness_center'),
+            tipo: Tipo(nome: 'Forca', icone: 'fitness_center'),
+          );
+
+          await abrirComExercicio(tester, exComAsset);
+
+          expect(find.byType(Image), findsOneWidget);
+          expect(find.text('Vídeo em breve'), findsNothing);
+          expect(
+            find.text('Demonstração visual indisponível'),
+            findsNothing,
+          );
+
+          final semanticsFinder = find.bySemanticsLabel(
+            'Sequência em três fotos de idoso sentando e levantando de cadeira firme.',
+          );
+          expect(semanticsFinder, findsOneWidget);
+          expect(
+            tester.getSemantics(semanticsFinder),
+            matchesSemantics(
+              label:
+                  'Sequência em três fotos de idoso sentando e levantando de cadeira firme.',
+              isImage: true,
+            ),
+          );
+
+          await tester.tap(find.byTooltip('Ler tela'));
+          await tester.pump();
+          expect(
+            textosLidosPeloTts.single,
+            contains(
+              'Demonstração visual: Sequência em três fotos de idoso sentando e levantando de cadeira firme.',
+            ),
+          );
+        } finally {
+          semanticsHandle.dispose();
+        }
+      },
+    );
+
+    testWidgets(
+      'exibe fallback amigável sem quebrar quando mídia está ausente ou falha ao carregar',
+      (tester) async {
+        final exSemMidia = Exercicio(
+          id: 'ex-sem-midia',
+          nome: 'Alongamento Simples',
+          descricao: 'Estenda os braços suavemente.',
+          midia: '',
+          intensidade: 2,
+          categoria: Categoria(nome: 'Flexibilidade', icone: 'accessibility_new'),
+          tipo: Tipo(nome: 'Alongamento', icone: 'self_improvement'),
+        );
+
+        await abrirComExercicio(
+          tester,
+          exSemMidia,
+          theme: AppTheme.highContrastTheme,
+        );
+
+        expect(find.text('Demonstração visual indisponível'), findsOneWidget);
+        expect(
+          find.text(
+            'Siga as instruções abaixo para executar o movimento com segurança.',
+          ),
+          findsOneWidget,
+        );
+
+        // Asset inexistente dispara errorBuilder e cai no fallback sem exceção
+        final exAssetInvalido = Exercicio(
+          id: 'ex-quebrado',
+          nome: 'Exercício com Asset Ausente',
+          descricao: 'Mantenha a postura ereta.',
+          midia: 'assets/images/exercises/inexistente.jpg',
+          intensidade: 3,
+          categoria: Categoria(nome: 'Coracao', icone: 'favorite'),
+          tipo: Tipo(nome: 'Cardio', icone: 'directions_run'),
+        );
+
+        await abrirComExercicio(tester, exAssetInvalido);
+        expect(find.text('Demonstração visual indisponível'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // URL remota indisponível (offline no ambiente de teste) cai no fallback offline
+        final exRemotoOffline = Exercicio(
+          id: 'ex-offline',
+          nome: 'Exercício Remoto',
+          descricao: 'Execute devagar.',
+          midia: 'https://invalido.local/demo.gif',
+          intensidade: 3,
+          categoria: Categoria(nome: 'Coracao', icone: 'favorite'),
+          tipo: Tipo(nome: 'Cardio', icone: 'directions_run'),
+        );
+
+        await abrirComExercicio(tester, exRemotoOffline);
+        expect(
+          find.text('Demonstração visual indisponível offline'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
 }

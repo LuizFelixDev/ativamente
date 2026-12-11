@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app_academia/models/exercicio.dart';
 import 'package:app_academia/core/utils/intensity.dart';
@@ -92,6 +95,69 @@ void main() {
           () => Exercicio.fromJson(json, 'test-id'),
           throwsA(isA<FormatException>()),
           reason: 'Intensidade $intensidade deve rejeitar o parse',
+        );
+      }
+    });
+
+    test('preserva midia, gifUrl e midiaDescricao e identifica mídia local vs remota (Issue #86)', () {
+      final local = Exercicio.fromJson({
+        'codigo': 'musculo-forca-01a',
+        'nome': 'Agachamento na Cadeira',
+        'descricao': 'Sente e levante mantendo a coluna alinhada.',
+        'midia': 'assets/images/exercises/musculo-forca-01a.jpg',
+        'midiaDescricao': 'Sequência de fotos sentando e levantando da cadeira.',
+        'intensidade': 6,
+        'categoria': {'nome': 'Musculo', 'icone': 'fitness_center'},
+        'tipo': {'nome': 'Forca', 'icone': 'fitness_center'},
+      }, 'musculo-forca-01a');
+
+      expect(local.midiaEfetiva, 'assets/images/exercises/musculo-forca-01a.jpg');
+      expect(local.possuiMidiaLocal, isTrue);
+      expect(local.possuiMidiaRemota, isFalse);
+      expect(
+        local.descricaoMidiaAcessivel,
+        'Sequência de fotos sentando e levantando da cadeira.',
+      );
+      expect(local.toJson()['midiaDescricao'], local.midiaDescricao);
+
+      final remotoViaGifUrl = Exercicio.fromJson({
+        'codigo': 'ex-remoto',
+        'nome': 'Caminhada',
+        'descricao': 'Caminhe por 15 minutos.',
+        'midia': '',
+        'gifUrl': 'https://exemplo.com/caminhada.gif',
+        'intensidade': 3,
+        'categoria': {'nome': 'Coracao', 'icone': 'favorite'},
+        'tipo': {'nome': 'Cardio', 'icone': 'directions_run'},
+      }, 'ex-remoto');
+
+      expect(remotoViaGifUrl.midiaEfetiva, 'https://exemplo.com/caminhada.gif');
+      expect(remotoViaGifUrl.possuiMidiaRemota, isTrue);
+      expect(remotoViaGifUrl.possuiMidiaLocal, isFalse);
+      expect(
+        remotoViaGifUrl.descricaoMidiaAcessivel,
+        'Demonstração visual do exercício Caminhada. Caminhe por 15 minutos.',
+      );
+      expect(remotoViaGifUrl.toJson()['gifUrl'], 'https://exemplo.com/caminhada.gif');
+    });
+
+    test('todos os exercícios de assets/data/exercises.json possuem asset de mídia existente e descrição acessível', () async {
+      final raw = await File('assets/data/exercises.json').readAsString();
+      final itens = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
+
+      expect(itens, isNotEmpty);
+      for (final item in itens) {
+        final ex = Exercicio.fromJson(item, item['codigo'] as String);
+        expect(ex.possuiMidiaLocal, isTrue, reason: 'Mídia ausente em ${ex.codigo}');
+        expect(
+          File(ex.midiaEfetiva).existsSync(),
+          isTrue,
+          reason: 'Arquivo de mídia não encontrado: ${ex.midiaEfetiva}',
+        );
+        expect(
+          ex.midiaDescricao.trim(),
+          isNotEmpty,
+          reason: 'midiaDescricao ausente em ${ex.codigo}',
         );
       }
     });
