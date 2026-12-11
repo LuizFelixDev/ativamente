@@ -251,8 +251,8 @@ service cloud.firestore {
                     isValidPessoa(request.resource.data) &&
                     (isAdmin() || (isOwner(userId) && areRoleFieldsUnchanged() && areImmutableFieldsUnchanged(['criadoEm', 'createdAt'])));
 
-      // Exclusão: restrita exclusivamente a administradores
-      allow delete: if isAdmin();
+      // Exclusão: administradores ou o próprio usuário ao encerrar sua conta (LGPD)
+      allow delete: if isAdmin() || isOwner(userId);
     }
   }
 }

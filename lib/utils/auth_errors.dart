@@ -19,6 +19,12 @@ String getFriendlyErrorMessage(Object error) {
         return 'A senha deve ter pelo menos 6 caracteres.';
       case 'too-many-requests':
         return 'Muitas tentativas de acesso. Por favor, aguarde alguns minutos.';
+      case 'requires-recent-login':
+        return 'Por segurança, saia e entre novamente na sua conta antes de excluí-la.';
+      case 'missing-email':
+        return 'Informe seu e-mail para continuar.';
+      case 'network-request-failed':
+        return 'Falha na conexão de rede. Verifique se está conectado à internet.';
       default:
         return error.message ?? 'Erro na autenticação. Verifique os dados e tente novamente.';
     }
@@ -36,6 +42,12 @@ String getFriendlyErrorMessage(Object error) {
   }
   if (errorStr.contains('email-already-in-use')) {
     return 'Este e-mail já está cadastrado.';
+  }
+  if (errorStr.contains('requires-recent-login')) {
+    return 'Por segurança, saia e entre novamente na sua conta antes de excluí-la.';
+  }
+  if (errorStr.contains('missing-email')) {
+    return 'Informe seu e-mail para continuar.';
   }
   if (errorStr.contains('network-request-failed')) {
     return 'Falha na conexão de rede. Verifique se está conectado à internet.';

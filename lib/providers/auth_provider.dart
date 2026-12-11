@@ -208,6 +208,80 @@ class AuthController {
         .set(pessoa.toJson());
   }
 
+  Future<void> sendPasswordResetEmail(String email) async {
+    final trimmedEmail = email.trim();
+    if (trimmedEmail.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'missing-email',
+        message: getFriendlyErrorMessage(
+          FirebaseAuthException(code: 'missing-email'),
+        ),
+      );
+    }
+    try {
+      await ref
+          .read(firebaseAuthProvider)
+          .sendPasswordResetEmail(email: trimmedEmail);
+    } on FirebaseAuthException catch (e) {
+      throw FirebaseAuthException(
+        code: e.code,
+        message: getFriendlyErrorMessage(e),
+      );
+    } catch (e) {
+      throw Exception(getFriendlyErrorMessage(e));
+    }
+  }
+
+  /// Exclui os dados do usuário em `Pessoas/{uid}` e encerra a conta no Firebase Auth.
+  /// Caso o Firebase Auth rejeite (ex.: `requires-recent-login`), restaura o
+  /// documento do Firestore para não deixar a conta inconsistente.
+  Future<void> deleteAccount() async {
+    final auth = ref.read(firebaseAuthProvider);
+    final user = auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(
+        code: 'user-not-found',
+        message: getFriendlyErrorMessage(
+          FirebaseAuthException(code: 'user-not-found'),
+        ),
+      );
+    }
+
+    final docRef = ref
+        .read(firebaseFirestoreProvider)
+        .collection('Pessoas')
+        .doc(user.uid);
+    Map<String, dynamic>? backupDados;
+
+    try {
+      final snapshot = await docRef.get();
+      if (snapshot.exists && snapshot.data() != null) {
+        backupDados = Map<String, dynamic>.from(snapshot.data()!);
+        await docRef.delete();
+      }
+      await user.delete();
+    } on FirebaseAuthException catch (e) {
+      if (backupDados != null) {
+        try {
+          await docRef.set(backupDados);
+        } catch (_) {
+          // Melhor esforço para restaurar dados em caso de falha de autenticação.
+        }
+      }
+      throw FirebaseAuthException(
+        code: e.code,
+        message: getFriendlyErrorMessage(e),
+      );
+    } catch (e) {
+      if (backupDados != null) {
+        try {
+          await docRef.set(backupDados);
+        } catch (_) {}
+      }
+      throw Exception(getFriendlyErrorMessage(e));
+    }
+  }
+
   Future<void> logout() async {
     await ref.read(firebaseAuthProvider).signOut();
   }
