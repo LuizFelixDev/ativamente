@@ -124,12 +124,16 @@ class _ExerciseDetailBody extends ConsumerWidget {
         : 'Parado';
     final formattedTime = formatarSegundos(elapsedSeconds);
 
+    final midiaText = exercicio.midiaDescricao.trim().isNotEmpty
+        ? 'Demonstração visual: ${exercicio.midiaDescricao.trim()}. '
+        : '';
     final screenText =
         'Detalhe do exercício. ${exercicio.nome}. Status: $statusLabel. '
         'Tempo decorrido: $formattedTime. '
         'Categoria: ${exercicio.categoria.nome}. '
         'Tipo: ${exercicio.tipo.nome}. '
-        'Intensidade: ${rotuloIntensidade(exercicio.intensidade)}. Descrição: ${exercicio.descricao}';
+        'Intensidade: ${rotuloIntensidade(exercicio.intensidade)}. '
+        '${midiaText}Descrição: ${exercicio.descricao}';
     ref.read(readScreenProvider(screenText))();
   }
 
@@ -190,7 +194,7 @@ class _ExerciseDetailBody extends ConsumerWidget {
             const SizedBox(height: 24),
             _ExecutionControlCard(exerciseId: exercicio.id),
             const SizedBox(height: 24),
-            const _MediaPlaceholder(),
+            _ExerciseMediaView(exercicio: exercicio),
             const SizedBox(height: 24),
             Text(
               'Descrição',
@@ -422,32 +426,128 @@ class _ExecutionControlCard extends ConsumerWidget {
   }
 }
 
-class _MediaPlaceholder extends StatelessWidget {
-  const _MediaPlaceholder();
+class _ExerciseMediaView extends StatelessWidget {
+  const _ExerciseMediaView({required this.exercicio});
+
+  final Exercicio exercicio;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final fonte = exercicio.midiaEfetiva;
+
+    Widget content;
+    if (fonte.isEmpty) {
+      content = const _MediaFallback(
+        mensagem: 'Demonstração visual indisponível',
+      );
+    } else if (exercicio.possuiMidiaRemota) {
+      content = Image.network(
+        fonte,
+        fit: BoxFit.cover,
+        cacheWidth: 960,
+        gaplessPlayback: true,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return ColoredBox(
+            color: colorScheme.surfaceContainerHighest,
+            child: Center(
+              child: CircularProgressIndicator(
+                color: colorScheme.primary,
+                value: loadingProgress.expectedTotalBytes != null
+                    ? loadingProgress.cumulativeBytesLoaded /
+                          loadingProgress.expectedTotalBytes!
+                    : null,
+              ),
+            ),
+          );
+        },
+        errorBuilder: (context, error, stackTrace) {
+          debugPrint('Erro ao carregar mídia remota "$fonte": $error');
+          return const _MediaFallback(
+            mensagem: 'Demonstração visual indisponível offline',
+          );
+        },
+      );
+    } else {
+      content = Image.asset(
+        fonte,
+        fit: BoxFit.cover,
+        cacheWidth: 960,
+        gaplessPlayback: true,
+        errorBuilder: (context, error, stackTrace) {
+          debugPrint('Erro ao carregar mídia local "$fonte": $error');
+          return const _MediaFallback(
+            mensagem: 'Demonstração visual indisponível',
+          );
+        },
+      );
+    }
+
+    return Semantics(
+      container: true,
+      image: true,
+      excludeSemantics: true,
+      label: exercicio.descricaoMidiaAcessivel,
+      child: AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: colorScheme.primary.withValues(alpha: 0.3),
+              width: 1.5,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: content,
+        ),
+      ),
+    );
+  }
+}
+
+class _MediaFallback extends StatelessWidget {
+  const _MediaFallback({required this.mensagem});
+
+  final String mensagem;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.play_circle_outline, size: 56, color: colorScheme.onSurfaceVariant),
-            const SizedBox(height: 8),
-            Text(
-              'Vídeo em breve',
-              style: TextStyle(fontSize: 16, color: colorScheme.onSurfaceVariant),
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.image_not_supported_outlined,
+            size: 48,
+            color: colorScheme.onSurface,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            mensagem,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: colorScheme.onSurface,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Siga as instruções abaixo para executar o movimento com segurança.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              color: colorScheme.onSurface,
+            ),
+          ),
+        ],
       ),
     );
   }
