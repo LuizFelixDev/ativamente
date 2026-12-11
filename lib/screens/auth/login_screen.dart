@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/tts_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../utils/auth_errors.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -17,6 +17,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   String? _errorMessage;
+  String? _successMessage;
 
   @override
   void dispose() {
@@ -25,9 +26,145 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  Future<void> _showPasswordResetDialog() async {
+    final resetEmailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+    String? dialogError;
+    bool isSending = false;
+
+    final sentEmail = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final colorScheme = Theme.of(context).colorScheme;
+            return AlertDialog(
+              title: const Text(
+                'Redefinir senha',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Informe o e-mail da sua conta. Enviaremos um link para você criar uma nova senha.',
+                      style: TextStyle(fontSize: 17),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: resetEmailController,
+                      keyboardType: TextInputType.emailAddress,
+                      enabled: !isSending,
+                      decoration: InputDecoration(
+                        labelText: 'E-mail',
+                        hintText: 'Digite seu e-mail...',
+                        filled: true,
+                        fillColor: colorScheme.surfaceContainerLow,
+                        border: const OutlineInputBorder(),
+                      ),
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                    if (dialogError != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        dialogError!,
+                        style: TextStyle(
+                          color: colorScheme.error,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: isSending
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancelar', style: TextStyle(fontSize: 18)),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: isSending
+                      ? null
+                      : () async {
+                          final email = resetEmailController.text.trim();
+                          if (email.isEmpty) {
+                            setDialogState(() {
+                              dialogError = 'Informe seu e-mail para continuar.';
+                            });
+                            return;
+                          }
+                          setDialogState(() {
+                            dialogError = null;
+                            isSending = true;
+                          });
+                          try {
+                            await ref
+                                .read(authControllerProvider)
+                                .sendPasswordResetEmail(email);
+                            if (dialogContext.mounted) {
+                              Navigator.of(dialogContext).pop(email);
+                            }
+                          } catch (e) {
+                            if (dialogContext.mounted) {
+                              setDialogState(() {
+                                dialogError = getFriendlyErrorMessage(e);
+                                isSending = false;
+                              });
+                            }
+                          }
+                        },
+                  child: isSending
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 3),
+                        )
+                      : const Text(
+                          'Enviar e-mail',
+                          style: TextStyle(fontSize: 18),
+                        ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    resetEmailController.dispose();
+
+    if (sentEmail != null && mounted) {
+      final confirmation =
+          'Enviamos um e-mail de redefinição de senha para $sentEmail. Verifique sua caixa de entrada e o spam.';
+      setState(() {
+        _errorMessage = null;
+        _successMessage = confirmation;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(confirmation, style: const TextStyle(fontSize: 18)),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    const screenText = 'AtivaMente. Tela de Login. Que bom ter você aqui! Campo e-mail. Campo senha. Botão Entrar. Não possui uma conta? Cadastre-se.';
+    const screenText =
+        'AtivaMente. Tela de Login. Que bom ter você aqui! Campo e-mail. Campo senha. Botão Esqueci minha senha. Botão Entrar. Não possui uma conta? Cadastre-se.';
     final readScreen = ref.watch(readScreenProvider(screenText));
 
     return Scaffold(
@@ -69,6 +206,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ),
             const SizedBox(height: 32),
+            if (_successMessage != null) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.primary,
+                    width: 2,
+                  ),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.check_circle_outline,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      size: 28,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _successMessage!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
             if (_errorMessage != null) ...[
               Container(
                 padding: const EdgeInsets.all(16),
@@ -159,7 +330,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () {},
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                ),
+                onPressed: _showPasswordResetDialog,
                 child: Text(
                   'Esqueci minha senha',
                   style: TextStyle(
@@ -175,6 +349,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               onPressed: () async {
                 setState(() {
                   _errorMessage = null;
+                  _successMessage = null;
                 });
                 try {
                   await ref.read(authControllerProvider).login(
@@ -184,7 +359,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   if (context.mounted) context.go('/home');
                 } catch (e) {
                   if (context.mounted) {
-                    final message = e is FirebaseAuthException ? (e.message ?? 'Erro ao fazer login.') : e.toString().replaceAll('Exception: ', '');
+                    final message = getFriendlyErrorMessage(e);
                     setState(() {
                       _errorMessage = message;
                     });
