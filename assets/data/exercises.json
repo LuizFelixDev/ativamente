@@ -3,7 +3,8 @@
     "codigo": "coracao-cardio-01a",
     "nome": "Caminhada Orientada",
     "descricao": "15 min de caminhada em ritmo constante com postura ereta e braços movimentando levemente.",
-    "midia": "",
+    "midia": "assets/images/exercises/coracao-cardio-01a.jpg",
+    "midiaDescricao": "Sequência de fotos mostrando idoso em pé com postura ereta realizando passos controlados e contínuos com apoio visual seguro.",
     "statusRealizado": false,
     "intensidade": 3,
     "categoria": {
@@ -19,7 +20,8 @@
     "codigo": "coracao-cardio-01b",
     "nome": "Caminhada em Esteira Leve",
     "descricao": "15 min de caminhada em esteira com velocidade reduzida e apoio lateral.",
-    "midia": "",
+    "midia": "assets/images/exercises/coracao-cardio-01b.jpg",
+    "midiaDescricao": "Demonstração em duas etapas de caminhada leve mantendo tronco alinhado e ritmo suave com apoio de segurança.",
     "statusRealizado": false,
     "intensidade": 3,
     "categoria": {
@@ -35,7 +37,8 @@
     "codigo": "coracao-cardio-02a",
     "nome": "Polichinelo Adaptado",
     "descricao": "3x de 1 min alternando passos laterais abrindo e fechando os braços sem impacto.",
-    "midia": "",
+    "midia": "assets/images/exercises/coracao-cardio-02a.jpg",
+    "midiaDescricao": "Sequência de fotos demonstrando elevação dos braços acima da cabeça combinada com passo controlado sem impacto.",
     "statusRealizado": false,
     "intensidade": 6,
     "categoria": {
@@ -51,7 +54,8 @@
     "codigo": "coracao-cardio-03a",
     "nome": "Elevação de Joelhos Sentado",
     "descricao": "3x de 10 repetições. Sentado firmemente, eleve um joelho de cada vez de forma controlada.",
-    "midia": "",
+    "midia": "assets/images/exercises/coracao-cardio-03a.jpg",
+    "midiaDescricao": "Três etapas de idoso sentado em cadeira firme com costas apoiadas, elevando e estendendo uma perna à frente e retornando à posição inicial.",
     "statusRealizado": false,
     "intensidade": 4,
     "categoria": {
@@ -67,7 +71,8 @@
     "codigo": "musculo-forca-01a",
     "nome": "Agachamento na Cadeira",
     "descricao": "3x de 10 repetições. Sente e levante de uma cadeira firme mantendo a coluna alinhada.",
-    "midia": "",
+    "midia": "assets/images/exercises/musculo-forca-01a.jpg",
+    "midiaDescricao": "Sequência em três fotos de idoso com braços cruzados sobre o peito sentado em cadeira firme, inclinando levemente o tronco e levantando-se até ficar em pé.",
     "statusRealizado": false,
     "intensidade": 6,
     "categoria": {
@@ -83,7 +88,8 @@
     "codigo": "musculo-forca-01b",
     "nome": "Agachamento Livre Suave",
     "descricao": "3x de 8 repetições. Agachamento controlado sem carga adicional.",
-    "midia": "",
+    "midia": "assets/images/exercises/musculo-forca-01b.jpg",
+    "midiaDescricao": "Duas etapas mostrando transição controlada entre posição sentada e em pé com braços cruzados e coluna ereta.",
     "statusRealizado": false,
     "intensidade": 6,
     "categoria": {
@@ -99,7 +105,8 @@
     "codigo": "musculo-forca-02a",
     "nome": "Flexão de Braço na Parede",
     "descricao": "3x de 8 repetições. Apoie as mãos na parede na largura dos ombros e empurre suavemente.",
-    "midia": "",
+    "midia": "assets/images/exercises/musculo-forca-02a.jpg",
+    "midiaDescricao": "Sequência em três fotos mostrando idoso em pé com mãos apoiadas em superfície firme à frente, dobrando os cotovelos para aproximar o tronco e empurrando de volta.",
     "statusRealizado": false,
     "intensidade": 9,
     "categoria": {
@@ -115,7 +122,8 @@
     "codigo": "musculo-forca-03a",
     "nome": "Elevação de Calcanhares",
     "descricao": "3x de 12 repetições. Em pé apoiado na cadeira, eleve os calcanhares ficando na ponta dos pés.",
-    "midia": "",
+    "midia": "assets/images/exercises/musculo-forca-03a.jpg",
+    "midiaDescricao": "Duas fotos de idoso em pé com as mãos apoiadas no encosto de uma cadeira, passando dos pés apoiados no chão para a ponta dos pés.",
     "statusRealizado": false,
     "intensidade": 3,
     "categoria": {
@@ -131,7 +139,8 @@
     "codigo": "flexibilidade-alongamento-01a",
     "nome": "Alongamento de Ombro e Braço",
     "descricao": "Segure cada braço cruzado sobre o peito por 20 segundos respirando suavemente.",
-    "midia": "",
+    "midia": "assets/images/exercises/flexibilidade-alongamento-01a.jpg",
+    "midiaDescricao": "Duas fotos de idoso em pé realizando alongamento de braços e ombros elevados acima da cabeça e apoiados à frente.",
     "statusRealizado": false,
     "intensidade": 2,
     "categoria": {
@@ -147,7 +156,8 @@
     "codigo": "flexibilidade-alongamento-02a",
     "nome": "Alongamento Posterior Sentado",
     "descricao": "Sentado na ponta da cadeira, estenda uma perna e incline o tronco à frente por 20 segundos.",
-    "midia": "",
+    "midia": "assets/images/exercises/flexibilidade-alongamento-02a.jpg",
+    "midiaDescricao": "Duas fotos de idoso sentado em cadeira firme estendendo uma perna à frente para alongar a parte posterior da coxa.",
     "statusRealizado": false,
     "intensidade": 2,
     "categoria": {
@@ -163,9 +173,10 @@
     "codigo": "equilibrio-estabilidade-01a",
     "nome": "Postura do Flamingo",
     "descricao": "3x de 20 seg sustentando o corpo em uma perna só com apoio de segurança na cadeira.",
-    "midia": "",
+    "midia": "assets/images/exercises/equilibrio-estabilidade-01a.jpg",
+    "midiaDescricao": "Sequência em três fotos de idoso em pé segurando o encosto de uma cadeira, flexionando uma perna para trás e equilibrando-se em apoio unilateral.",
     "statusRealizado": false,
-    "intensidade": 5,
+    "intensidade": 3,
     "categoria": {
       "nome": "Equilibrio",
       "icone": "balance"
@@ -179,7 +190,8 @@
     "codigo": "narua-cardio-01a",
     "nome": "Caminhada na Praça",
     "descricao": "20 min de caminhada ao ar livre em terreno plano e seguro.",
-    "midia": "",
+    "midia": "assets/images/exercises/narua-cardio-01a.jpg",
+    "midiaDescricao": "Duas fotos de idoso em ambiente externo iluminado realizando marcha e passos constantes em ritmo confortável.",
     "statusRealizado": false,
     "intensidade": 3,
     "categoria": {
