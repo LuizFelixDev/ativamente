@@ -135,6 +135,124 @@ void main() {
     expect(auth.chamadas, ['signOut']);
   });
 
+  group('AuthController.sendPasswordResetEmail (Issue #87)', () {
+    test('dispara sendPasswordResetEmail com o e-mail aparado', () async {
+      final container = criarContainer();
+
+      await container
+          .read(authControllerProvider)
+          .sendPasswordResetEmail('  dona.ana@ativamente.org  ');
+
+      expect(auth.chamadas, ['resetPassword:dona.ana@ativamente.org']);
+    });
+
+    test('rejeita e-mail vazio com missing-email amigável', () async {
+      final container = criarContainer();
+
+      await expectLater(
+        container.read(authControllerProvider).sendPasswordResetEmail('   '),
+        throwsA(
+          isA<FirebaseAuthException>()
+              .having((e) => e.code, 'code', 'missing-email')
+              .having(
+                (e) => e.message,
+                'message',
+                'Informe seu e-mail para continuar.',
+              ),
+        ),
+      );
+      expect(auth.chamadas, isEmpty);
+    });
+
+    test('traduz FirebaseAuthException para mensagem amigável', () async {
+      auth.erro = FirebaseAuthException(code: 'user-not-found');
+      final container = criarContainer();
+
+      await expectLater(
+        container
+            .read(authControllerProvider)
+            .sendPasswordResetEmail('naoexiste@b.com'),
+        throwsA(
+          isA<FirebaseAuthException>().having(
+            (e) => e.message,
+            'message',
+            'Usuário não encontrado. Verifique seu e-mail.',
+          ),
+        ),
+      );
+    });
+  });
+
+  group('AuthController.deleteAccount (Issue #87)', () {
+    test('remove Pessoas/{uid} no Firestore e encerra a conta no Firebase Auth', () async {
+      final fakeUser = FakeUser(uid: 'uid-ana', email: 'ana@b.com');
+      auth.usuarioAtual = fakeUser;
+      await firestore.collection('Pessoas').doc('uid-ana').set({
+        'nome': 'Dona Ana',
+        'role': 'user',
+      });
+
+      final container = criarContainer(usuarioLogado: fakeUser);
+      await container.read(authControllerProvider).deleteAccount();
+
+      final doc = await firestore.collection('Pessoas').doc('uid-ana').get();
+      expect(doc.exists, isFalse);
+      expect(fakeUser.deleted, isTrue);
+    });
+
+    test(
+      'restaura Pessoas/{uid} e lança mensagem amigável quando exige login recente (requires-recent-login)',
+      () async {
+        final fakeUser = FakeUser(
+          uid: 'uid-ana',
+          email: 'ana@b.com',
+          erroDelete: FirebaseAuthException(code: 'requires-recent-login'),
+        );
+        auth.usuarioAtual = fakeUser;
+        await firestore.collection('Pessoas').doc('uid-ana').set({
+          'nome': 'Dona Ana',
+          'role': 'user',
+        });
+
+        final container = criarContainer(usuarioLogado: fakeUser);
+
+        await expectLater(
+          container.read(authControllerProvider).deleteAccount(),
+          throwsA(
+            isA<FirebaseAuthException>()
+                .having((e) => e.code, 'code', 'requires-recent-login')
+                .having(
+                  (e) => e.message,
+                  'message',
+                  'Por segurança, saia e entre novamente na sua conta antes de excluí-la.',
+                ),
+          ),
+        );
+
+        // Rollback garantiu que os dados não foram perdidos
+        final doc = await firestore.collection('Pessoas').doc('uid-ana').get();
+        expect(doc.exists, isTrue);
+        expect(doc.data()!['nome'], 'Dona Ana');
+      },
+    );
+
+    test('falha com user-not-found quando não há usuário autenticado', () async {
+      auth.usuarioAtual = null;
+      final container = criarContainer();
+
+      await expectLater(
+        container.read(authControllerProvider).deleteAccount(),
+        throwsA(
+          isA<FirebaseAuthException>().having(
+            (e) => e.code,
+            'code',
+            'user-not-found',
+          ),
+        ),
+      );
+    });
+  });
+
   group('userDataProvider', () {
     Future<dynamic> lerPessoa(ProviderContainer container) async {
       final sub = container.listen(userDataProvider, (_, _) {});

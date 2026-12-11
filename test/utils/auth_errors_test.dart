@@ -63,5 +63,31 @@ void main() {
       final error = FirebaseAuthException(code: 'codigo-desconhecido');
       expect(getFriendlyErrorMessage(error), equals('Erro na autenticação. Verifique os dados e tente novamente.'));
     });
+
+    test('deve traduzir requires-recent-login para mensagem clara em PT-BR (Issue #87)', () {
+      expect(
+        getFriendlyErrorMessage(
+          FirebaseAuthException(code: 'requires-recent-login'),
+        ),
+        equals('Por segurança, saia e entre novamente na sua conta antes de excluí-la.'),
+      );
+      expect(
+        getFriendlyErrorMessage(Exception('requires-recent-login')),
+        equals('Por segurança, saia e entre novamente na sua conta antes de excluí-la.'),
+      );
+    });
+
+    test('deve traduzir missing-email e network-request-failed (Issue #87)', () {
+      expect(
+        getFriendlyErrorMessage(FirebaseAuthException(code: 'missing-email')),
+        equals('Informe seu e-mail para continuar.'),
+      );
+      expect(
+        getFriendlyErrorMessage(
+          FirebaseAuthException(code: 'network-request-failed'),
+        ),
+        equals('Falha na conexão de rede. Verifique se está conectado à internet.'),
+      );
+    });
   });
 }

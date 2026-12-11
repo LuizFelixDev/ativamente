@@ -16,7 +16,21 @@ class FakeUser extends Fake implements User {
   @override
   final String? displayName;
 
-  FakeUser({this.uid = 'uid-teste', this.email, this.displayName});
+  Object? erroDelete;
+  bool deleted = false;
+
+  FakeUser({
+    this.uid = 'uid-teste',
+    this.email,
+    this.displayName,
+    this.erroDelete,
+  });
+
+  @override
+  Future<void> delete() async {
+    if (erroDelete != null) throw erroDelete!;
+    deleted = true;
+  }
 }
 
 class FakeUserCredential extends Fake implements UserCredential {
@@ -31,6 +45,10 @@ class FakeFirebaseAuth extends Fake implements FirebaseAuth {
   Object? erro;
   String uidCriado = 'uid-novo';
   final chamadas = <String>[];
+  FakeUser? usuarioAtual;
+
+  @override
+  User? get currentUser => usuarioAtual;
 
   @override
   Future<UserCredential> signInWithEmailAndPassword({
@@ -50,6 +68,15 @@ class FakeFirebaseAuth extends Fake implements FirebaseAuth {
     chamadas.add('create:$email');
     if (erro != null) throw erro!;
     return FakeUserCredential(FakeUser(uid: uidCriado, email: email));
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail({
+    required String email,
+    ActionCodeSettings? actionCodeSettings,
+  }) async {
+    chamadas.add('resetPassword:$email');
+    if (erro != null) throw erro!;
   }
 
   @override
@@ -103,6 +130,18 @@ class FakeAuthController extends AuthController {
   @override
   Future<void> login(String email, String password) async {
     chamadas.add(['login', email, password]);
+    if (erro != null) throw erro!;
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    chamadas.add(['sendPasswordResetEmail', email]);
+    if (erro != null) throw erro!;
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    chamadas.add(['deleteAccount']);
     if (erro != null) throw erro!;
   }
 
