@@ -129,6 +129,11 @@ class ProfileScreen extends ConsumerWidget {
             trailing: const Icon(Icons.record_voice_over),
             onTap: () {},
           ),
+          ListTile(
+            title: const Text('Histórico de Treinos', style: TextStyle(fontSize: 18)),
+            trailing: const Icon(Icons.history),
+            onTap: () => context.go('/history'),
+          ),
           const SizedBox(height: 48),
           userDataAsync.maybeWhen(
             data: (pessoa) {
@@ -201,7 +206,7 @@ class ProfileScreen extends ConsumerWidget {
         currentIndex: 2,
         onTap: (index) {
           if (index == 0) context.go('/home');
-          if (index == 1) {} // TODO: Progresso
+          if (index == 1) context.go('/history');
         },
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Início'),

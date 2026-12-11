@@ -380,6 +380,7 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
         currentIndex: 0,
         onTap: (index) {
           if (index == 0) context.go('/home');
+          if (index == 1) context.go('/history');
           if (index == 2) context.go('/profile');
         },
         items: const [
