@@ -10,6 +10,7 @@ import 'package:app_academia/providers/tts_provider.dart';
 import 'package:app_academia/routes.dart';
 import 'package:app_academia/screens/auth/login_screen.dart';
 import 'package:app_academia/screens/auth/welcome_screen.dart';
+import 'package:app_academia/screens/history/history_screen.dart';
 import 'package:app_academia/screens/home/home_screen.dart';
 import 'package:app_academia/screens/workout/workout_screen.dart';
 import 'package:app_academia/theme.dart';
@@ -29,6 +30,7 @@ void main() {
         authStateProvider.overrideWith((ref) => Stream.value(usuario)),
         userDataProvider.overrideWith((ref) => Stream.value(null)),
         exerciciosProvider.overrideWith((ref) => Stream.value(const [])),
+        historicoUsuarioProvider.overrideWith((ref) => Stream.value(const [])),
         readScreenProvider.overrideWith((ref, text) => () {}),
       ],
     );
@@ -113,5 +115,11 @@ void main() {
 
     expect(find.byType(WorkoutScreen), findsOneWidget);
     expect(find.text('Ao Ar Livre'), findsOneWidget);
+
+    container.read(goRouterProvider).go('/history');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HistoryScreen), findsOneWidget);
+    expect(find.text('Histórico e Progresso'), findsOneWidget);
   });
 }

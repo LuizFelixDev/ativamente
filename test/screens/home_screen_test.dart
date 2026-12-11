@@ -95,6 +95,14 @@ void main() {
     expect(find.text(rotuloRota('/profile')), findsOneWidget);
   });
 
+  testWidgets('aba Progresso na Home navega para /history', (tester) async {
+    await pumpHome(tester);
+
+    await tester.tap(find.text('Progresso'));
+    await tester.pumpAndSettle();
+    expect(find.text(rotuloRota('/history')), findsOneWidget);
+  });
+
   testWidgets('botão Ler tela lê as opções da Home', (tester) async {
     await pumpHome(tester);
 

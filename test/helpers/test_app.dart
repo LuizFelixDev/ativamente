@@ -15,6 +15,7 @@ const rotasDoApp = [
   '/login',
   '/register',
   '/home',
+  '/history',
   '/workout',
   '/workout/outdoor',
   '/profile',
