@@ -27,123 +27,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _showPasswordResetDialog() async {
-    final resetEmailController = TextEditingController(
-      text: _emailController.text.trim(),
-    );
-    String? dialogError;
-    bool isSending = false;
-
     final sentEmail = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final colorScheme = Theme.of(context).colorScheme;
-            return AlertDialog(
-              title: const Text(
-                'Redefinir senha',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Informe o e-mail da sua conta. Enviaremos um link para você criar uma nova senha.',
-                      style: TextStyle(fontSize: 17),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: resetEmailController,
-                      keyboardType: TextInputType.emailAddress,
-                      enabled: !isSending,
-                      decoration: InputDecoration(
-                        labelText: 'E-mail',
-                        hintText: 'Digite seu e-mail...',
-                        filled: true,
-                        fillColor: colorScheme.surfaceContainerLow,
-                        border: const OutlineInputBorder(),
-                      ),
-                      style: const TextStyle(fontSize: 18),
-                    ),
-                    if (dialogError != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        dialogError!,
-                        style: TextStyle(
-                          color: colorScheme.error,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                  ),
-                  onPressed: isSending
-                      ? null
-                      : () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancelar', style: TextStyle(fontSize: 18)),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                  ),
-                  onPressed: isSending
-                      ? null
-                      : () async {
-                          final email = resetEmailController.text.trim();
-                          if (email.isEmpty) {
-                            setDialogState(() {
-                              dialogError = 'Informe seu e-mail para continuar.';
-                            });
-                            return;
-                          }
-                          setDialogState(() {
-                            dialogError = null;
-                            isSending = true;
-                          });
-                          try {
-                            await ref
-                                .read(authControllerProvider)
-                                .sendPasswordResetEmail(email);
-                            if (dialogContext.mounted) {
-                              Navigator.of(dialogContext).pop(email);
-                            }
-                          } catch (e) {
-                            if (dialogContext.mounted) {
-                              setDialogState(() {
-                                dialogError = getFriendlyErrorMessage(e);
-                                isSending = false;
-                              });
-                            }
-                          }
-                        },
-                  child: isSending
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 3),
-                        )
-                      : const Text(
-                          'Enviar e-mail',
-                          style: TextStyle(fontSize: 18),
-                        ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _PasswordResetDialog(
+        initialEmail: _emailController.text.trim(),
+      ),
     );
-
-    resetEmailController.dispose();
 
     if (sentEmail != null && mounted) {
       final confirmation =
@@ -406,6 +295,129 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PasswordResetDialog extends ConsumerStatefulWidget {
+  final String initialEmail;
+
+  const _PasswordResetDialog({required this.initialEmail});
+
+  @override
+  ConsumerState<_PasswordResetDialog> createState() =>
+      _PasswordResetDialogState();
+}
+
+class _PasswordResetDialogState extends ConsumerState<_PasswordResetDialog> {
+  late final TextEditingController _resetEmailController;
+  String? _dialogError;
+  bool _isSending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _resetEmailController = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _resetEmailController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final email = _resetEmailController.text.trim();
+    if (email.isEmpty) {
+      setState(() {
+        _dialogError = 'Informe seu e-mail para continuar.';
+      });
+      return;
+    }
+
+    setState(() {
+      _dialogError = null;
+      _isSending = true;
+    });
+
+    try {
+      await ref.read(authControllerProvider).sendPasswordResetEmail(email);
+      if (mounted) {
+        Navigator.of(context).pop(email);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _dialogError = getFriendlyErrorMessage(e);
+          _isSending = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: const Text(
+        'Redefinir senha',
+        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Informe o e-mail da sua conta. Enviaremos um link para você criar uma nova senha.',
+              style: TextStyle(fontSize: 17),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _resetEmailController,
+              keyboardType: TextInputType.emailAddress,
+              enabled: !_isSending,
+              decoration: InputDecoration(
+                labelText: 'E-mail',
+                hintText: 'Digite seu e-mail...',
+                filled: true,
+                fillColor: colorScheme.surfaceContainerLow,
+                border: const OutlineInputBorder(),
+              ),
+              style: const TextStyle(fontSize: 18),
+            ),
+            if (_dialogError != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _dialogError!,
+                style: TextStyle(
+                  color: colorScheme.error,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: _isSending ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancelar', style: TextStyle(fontSize: 18)),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: _isSending ? null : _submit,
+          child: _isSending
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 3),
+                )
+              : const Text('Enviar e-mail', style: TextStyle(fontSize: 18)),
+        ),
+      ],
     );
   }
 }
