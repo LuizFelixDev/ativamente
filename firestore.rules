@@ -4,7 +4,9 @@ rules_version = '2';
 // Assumed Data Model
 // ===============================================================
 //
-// Este arquivo de regras de segurança assume as seguintes estruturas de dados:
+// Este arquivo de regras de segurança aplica controle de acesso granular
+// baseado em papéis (RBAC): 'idoso' (alias legado: 'user'), 'personal'
+// (alias legado: 'trainer') e 'admin', sob a política Default Deny.
 //
 // Coleção: Exercicios
 // Document ID: código identificador do exercício (ex: 'coracao-cardio-01a') ou ID automático
@@ -13,6 +15,7 @@ rules_version = '2';
 //   - nome: string (obrigatório, 1 a 150 caracteres) - Título do exercício
 //   - descricao: string (obrigatório, máx 1000 caracteres) - Instruções do exercício
 //   - midia: string (opcional, máx 500 caracteres) - Link ou referência à mídia
+//   - descricaoMidia: string (opcional, máx 500 caracteres) - Descrição acessível da mídia
 //   - gifUrl: string (opcional, máx 500 caracteres) - Link do GIF demonstrativo
 //   - statusRealizado: bool (opcional) - Flag de status de realização
 //   - intensidade: int (obrigatório, 1 a 10) - Escala de intensidade do esforço
@@ -21,11 +24,27 @@ rules_version = '2';
 //   - criadoEm / createdAt: timestamp (opcional, imutável)
 //   - atualizadoEm / updatedAt: timestamp (opcional)
 //
+// Coleção: TreinosSugeridos
+// Document ID: ID do treino sugerido (global ou atribuído a um aluno)
+// Campos:
+//   - titulo: string (obrigatório, 1 a 150 caracteres)
+//   - exercicios_ids: list (obrigatório, 1 a 50 itens)
+//   - numRepeticao: number (opcional, 0 a 1000)
+//   - numSerie: number (opcional, 0 a 100)
+//   - tempoMedio: string (opcional, máx 50 caracteres)
+//   - dificuldade: string (opcional, máx 50 caracteres)
+//   - alunoUid: string (opcional, máx 128 caracteres; vazio/ausente = treino global)
+//   - alunoNome: string (opcional, máx 150 caracteres)
+//   - personalUid: string (opcional, máx 128 caracteres)
+//   - itens: list (opcional, máx 50 itens)
+//   - criadoEm / createdAt: timestamp (opcional, imutável)
+//   - atualizadoEm / updatedAt: timestamp (opcional)
+//
 // Coleção: Pessoas
 // Document ID: UID do usuário autenticado (request.auth.uid)
 // Campos:
-//   - role: string (opcional, 'idoso' | 'user' | 'trainer' | 'admin', padrão 'user')
-//   - tipoUsuario: string (opcional, 'idoso' | 'user' | 'trainer' | 'admin', alias de role)
+//   - role: string (opcional, 'idoso' | 'user' | 'personal' | 'trainer' | 'admin', padrão 'user')
+//   - tipoUsuario: string (opcional, alias de role)
 //   - nome: string (obrigatório, 1 a 150 caracteres) - Nome completo do usuário
 //   - cpf: string (opcional, máx 20 caracteres)
 //   - nomeLogin: string (opcional, máx 150 caracteres) - Login ou e-mail de acesso
@@ -41,6 +60,18 @@ rules_version = '2';
 //   - freqAtivFisica: string (opcional, máx 200 caracteres)
 //   - histEsportivo: string (opcional, máx 500 caracteres)
 //   - notificacoes: list (opcional, máx 100 itens)
+//   - criadoEm / createdAt: timestamp (opcional, imutável)
+//   - atualizadoEm / updatedAt: timestamp (opcional)
+//
+// Coleção: RegistrosAtivDia
+// Document ID: ID do registro diário de atividade concluída
+// Campos:
+//   - data: string (obrigatório, 1 a 30 caracteres)
+//   - horaInicio: string (opcional, máx 20 caracteres)
+//   - duracao: string (opcional, máx 30 caracteres)
+//   - ownerPessoa_id: string (obrigatório, 1 a 128 caracteres, imutável após criação)
+//   - ownerExercicio_id: string (opcional, máx 128 caracteres)
+//   - ownerTreinoSugerido_id: string (opcional, máx 128 caracteres)
 //   - criadoEm / createdAt: timestamp (opcional, imutável)
 //   - atualizadoEm / updatedAt: timestamp (opcional)
 //
@@ -80,28 +111,37 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/Pessoas/$(request.auth.uid));
     }
 
+    /// Verifica se o perfil em Pessoas possui um dos papéis permitidos
+    function hasProfileRole(allowedRoles) {
+      return userProfileExists() && (
+        (('role' in getUserData()) && getUserData().role in allowedRoles) ||
+        (('tipoUsuario' in getUserData()) && getUserData().tipoUsuario in allowedRoles)
+      );
+    }
+
     /// Verifica se o usuário é administrador (via Custom Claim ou perfil verificado em Pessoas)
     function isAdmin() {
       return isAuthenticated() && (
         (('role' in request.auth.token) && request.auth.token.role == 'admin') ||
         (('admin' in request.auth.token) && request.auth.token.admin == true) ||
-        (userProfileExists() && ('role' in getUserData()) && getUserData().role == 'admin')
+        hasProfileRole(['admin'])
       );
     }
 
-    /// Verifica se o usuário é instrutor/trainer ou administrador
-    function isTrainer() {
+    /// Verifica se o usuário é personal trainer (ou alias legado 'trainer') ou administrador
+    function isPersonal() {
       return isAuthenticated() && (
         isAdmin() ||
-        (('role' in request.auth.token) && request.auth.token.role == 'trainer') ||
+        (('role' in request.auth.token) && request.auth.token.role in ['personal', 'trainer']) ||
+        (('personal' in request.auth.token) && request.auth.token.personal == true) ||
         (('trainer' in request.auth.token) && request.auth.token.trainer == true) ||
-        (userProfileExists() && ('role' in getUserData()) && getUserData().role == 'trainer')
+        hasProfileRole(['personal', 'trainer'])
       );
     }
 
-    /// Permissão para gerenciar catálogo de exercícios (admin ou trainer autorizado)
-    function canManageExercises() {
-      return isAdmin() || isTrainer();
+    /// Permissão para gerenciar coleções globais (Exercicios e TreinosSugeridos)
+    function canManageCatalog() {
+      return isPersonal() || isAdmin();
     }
 
     /// Valida que campos imutáveis não foram alterados no update
@@ -150,7 +190,7 @@ service cloud.firestore {
     /// Validação estrita de esquema para a entidade Exercicio
     function isValidExercicio(data) {
       return data.keys().hasOnly([
-        'codigo', 'nome', 'descricao', 'midia', 'gifUrl',
+        'codigo', 'nome', 'descricao', 'midia', 'descricaoMidia', 'gifUrl',
         'statusRealizado', 'intensidade', 'categoria', 'tipo',
         'criadoEm', 'createdAt', 'atualizadoEm', 'updatedAt'
       ]) &&
@@ -162,8 +202,33 @@ service cloud.firestore {
       isValidCategoriaOrTipo(data.tipo) &&
       isValidOptionalString(data, 'codigo', 100) &&
       isValidOptionalString(data, 'midia', 500) &&
+      isValidOptionalString(data, 'descricaoMidia', 500) &&
       isValidOptionalString(data, 'gifUrl', 500) &&
       isValidOptionalBool(data, 'statusRealizado') &&
+      isValidOptionalTimestamp(data, 'criadoEm') &&
+      isValidOptionalTimestamp(data, 'createdAt') &&
+      isValidOptionalTimestamp(data, 'atualizadoEm') &&
+      isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    /// Validação estrita de esquema para a entidade TreinoSugerido
+    function isValidTreinoSugerido(data) {
+      return data.keys().hasOnly([
+        'titulo', 'numRepeticao', 'numSerie', 'tempoMedio', 'dificuldade',
+        'exercicios_ids', 'alunoUid', 'alunoNome', 'personalUid', 'itens',
+        'criadoEm', 'createdAt', 'atualizadoEm', 'updatedAt'
+      ]) &&
+      data.keys().hasAll(['titulo', 'exercicios_ids']) &&
+      data.titulo is string && data.titulo.size() >= 1 && data.titulo.size() <= 150 &&
+      data.exercicios_ids is list && data.exercicios_ids.size() >= 1 && data.exercicios_ids.size() <= 50 &&
+      isValidOptionalNumber(data, 'numRepeticao', 0, 1000) &&
+      isValidOptionalNumber(data, 'numSerie', 0, 100) &&
+      isValidOptionalString(data, 'tempoMedio', 50) &&
+      isValidOptionalString(data, 'dificuldade', 50) &&
+      isValidOptionalString(data, 'alunoUid', 128) &&
+      isValidOptionalString(data, 'alunoNome', 150) &&
+      isValidOptionalString(data, 'personalUid', 128) &&
+      isValidOptionalList(data, 'itens', 50) &&
       isValidOptionalTimestamp(data, 'criadoEm') &&
       isValidOptionalTimestamp(data, 'createdAt') &&
       isValidOptionalTimestamp(data, 'atualizadoEm') &&
@@ -179,8 +244,8 @@ service cloud.firestore {
         'notificacoes', 'criadoEm', 'createdAt', 'atualizadoEm', 'updatedAt'
       ]) &&
       ('nome' in data) && data.nome is string && data.nome.size() >= 1 && data.nome.size() <= 150 &&
-      (!('role' in data) || data.role in ['user', 'idoso', 'trainer', 'admin']) &&
-      (!('tipoUsuario' in data) || data.tipoUsuario in ['user', 'idoso', 'trainer', 'admin']) &&
+      (!('role' in data) || data.role in ['user', 'idoso', 'personal', 'trainer', 'admin']) &&
+      (!('tipoUsuario' in data) || data.tipoUsuario in ['user', 'idoso', 'personal', 'trainer', 'admin']) &&
       isValidOptionalString(data, 'cpf', 20) &&
       isValidOptionalString(data, 'nomeLogin', 150) &&
       isValidOptionalString(data, 'email', 150) &&
@@ -201,13 +266,33 @@ service cloud.firestore {
       isValidOptionalTimestamp(data, 'updatedAt');
     }
 
-    /// Assegura que um usuário comum não possa atribuir privilégios a si mesmo
+    /// Validação estrita de esquema para a entidade RegistroAtivDia
+    function isValidRegistroAtivDia(data) {
+      return data.keys().hasOnly([
+        'data', 'horaInicio', 'duracao',
+        'ownerPessoa_id', 'ownerExercicio_id', 'ownerTreinoSugerido_id',
+        'criadoEm', 'createdAt', 'atualizadoEm', 'updatedAt'
+      ]) &&
+      data.keys().hasAll(['data', 'ownerPessoa_id']) &&
+      data.data is string && data.data.size() >= 1 && data.data.size() <= 30 &&
+      data.ownerPessoa_id is string && data.ownerPessoa_id.size() >= 1 && data.ownerPessoa_id.size() <= 128 &&
+      isValidOptionalString(data, 'horaInicio', 20) &&
+      isValidOptionalString(data, 'duracao', 30) &&
+      isValidOptionalString(data, 'ownerExercicio_id', 128) &&
+      isValidOptionalString(data, 'ownerTreinoSugerido_id', 128) &&
+      isValidOptionalTimestamp(data, 'criadoEm') &&
+      isValidOptionalTimestamp(data, 'createdAt') &&
+      isValidOptionalTimestamp(data, 'atualizadoEm') &&
+      isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    /// Assegura que um usuário comum (idoso) não possa atribuir privilégios a si mesmo
     function isNonPrivilegedRole(data) {
       return (!('role' in data) || data.role in ['user', 'idoso']) &&
              (!('tipoUsuario' in data) || data.tipoUsuario in ['user', 'idoso']);
     }
 
-    /// Impede escalada de privilégio: campos de papel não podem ser alterados pelo próprio usuário comum
+    /// Impede escalada de privilégio: campos de papel não podem ser alterados por não-administradores
     function areRoleFieldsUnchanged() {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'tipoUsuario']);
     }
@@ -217,42 +302,90 @@ service cloud.firestore {
     // ===========================================================
 
     // Coleção: Exercicios
-    // Catálogo geral de exercícios para os idosos
+    // Catálogo global de exercícios para os idosos
     match /Exercicios/{exercicioId} {
       // Leitura permitida para qualquer usuário autenticado
       allow read: if isAuthenticated();
 
-      // Criação permitida para administradores, instrutores ou contas com e-mail institucional
-      allow create: if canManageExercises() &&
+      // Escrita restrita exclusivamente a personal/trainer e admin
+      allow create: if canManageCatalog() &&
                     isValidExercicio(request.resource.data);
 
-      // Atualização permitida para administradores/instrutores com integridade de campos imutáveis
-      allow update: if canManageExercises() &&
+      allow update: if canManageCatalog() &&
                     isValidExercicio(request.resource.data) &&
                     areImmutableFieldsUnchanged(['codigo', 'criadoEm', 'createdAt']);
 
-      // Exclusão permitida para administradores/instrutores
-      allow delete: if canManageExercises();
+      allow delete: if canManageCatalog();
+    }
+
+    // Coleção: TreinosSugeridos
+    // Fichas de treino globais ou personalizadas prescritas por personal/admin
+    match /TreinosSugeridos/{treinoId} {
+      // Leitura: personal/admin leem todos; idoso lê treinos globais ou atribuídos ao seu UID
+      allow read: if isPersonal() ||
+                  isAdmin() ||
+                  (isAuthenticated() && (
+                    !('alunoUid' in resource.data) ||
+                    resource.data.alunoUid == '' ||
+                    resource.data.alunoUid == request.auth.uid
+                  ));
+
+      // Escrita restrita exclusivamente a personal/trainer e admin
+      allow create: if canManageCatalog() &&
+                    isValidTreinoSugerido(request.resource.data);
+
+      allow update: if canManageCatalog() &&
+                    isValidTreinoSugerido(request.resource.data) &&
+                    areImmutableFieldsUnchanged(['criadoEm', 'createdAt']);
+
+      allow delete: if canManageCatalog();
     }
 
     // Coleção: Pessoas
     // Perfis individuais dos usuários (contém PII e dados de saúde)
     match /Pessoas/{userId} {
-      // Proteção de PII: somente o próprio dono ou administradores podem ler
-      allow read: if isOwner(userId) || isAdmin();
+      // Proteção de PII: dono, personal/trainer (acompanhamento) ou administradores
+      allow read: if isOwner(userId) || isPersonal() || isAdmin();
 
-      // Criação: o próprio usuário ao cadastrar (com papel comum) ou admin criando perfis secundários
+      // Criação: o próprio usuário (apenas papel idoso/user) ou admin criando perfis
       allow create: if isAuthenticated() &&
                     isValidPessoa(request.resource.data) &&
                     (isAdmin() || (isOwner(userId) && isNonPrivilegedRole(request.resource.data)));
 
-      // Atualização: o próprio dono (sem alterar papéis nem timestamps) ou admin
+      // Atualização: o próprio dono (sem alterar papéis nem timestamps imutáveis) ou admin
       allow update: if isAuthenticated() &&
                     isValidPessoa(request.resource.data) &&
                     (isAdmin() || (isOwner(userId) && areRoleFieldsUnchanged() && areImmutableFieldsUnchanged(['criadoEm', 'createdAt'])));
 
-      // Exclusão: restrita exclusivamente a administradores
-      allow delete: if isAdmin();
+      // Exclusão: o próprio titular (LGPD) ou administradores
+      allow delete: if isAdmin() || isOwner(userId);
+    }
+
+    // Coleção: RegistrosAtivDia
+    // Registros diários de atividades concluídas pelos idosos
+    match /RegistrosAtivDia/{registroId} {
+      // Leitura: próprio titular, personal/trainer (acompanhamento) ou administradores
+      allow read: if isAdmin() ||
+                  isPersonal() ||
+                  (isAuthenticated() && resource.data.ownerPessoa_id == request.auth.uid);
+
+      // Criação: apenas o próprio titular (vinculado ao seu UID) ou admin
+      allow create: if isAuthenticated() &&
+                    isValidRegistroAtivDia(request.resource.data) &&
+                    (isAdmin() || request.resource.data.ownerPessoa_id == request.auth.uid);
+
+      // Atualização: apenas o próprio titular (sem trocar o dono) ou admin
+      allow update: if isAuthenticated() &&
+                    isValidRegistroAtivDia(request.resource.data) &&
+                    areImmutableFieldsUnchanged(['ownerPessoa_id', 'criadoEm', 'createdAt']) &&
+                    (isAdmin() || (
+                      resource.data.ownerPessoa_id == request.auth.uid &&
+                      request.resource.data.ownerPessoa_id == request.auth.uid
+                    ));
+
+      // Exclusão: apenas o próprio titular ou admin
+      allow delete: if isAdmin() ||
+                    (isAuthenticated() && resource.data.ownerPessoa_id == request.auth.uid);
     }
   }
 }
