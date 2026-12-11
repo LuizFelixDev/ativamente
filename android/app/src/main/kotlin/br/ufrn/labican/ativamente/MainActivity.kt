@@ -1,4 +1,4 @@
-package com.example.app_academia
+package br.ufrn.labican.ativamente
 
 import io.flutter.embedding.android.FlutterActivity
 
