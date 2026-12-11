@@ -34,6 +34,8 @@ class Exercicio {
   final String nome;
   final String descricao;
   final String midia;
+  final String gifUrl;
+  final String midiaDescricao;
   final bool statusRealizado;
   final Categoria categoria;
   final Tipo tipo;
@@ -45,6 +47,8 @@ class Exercicio {
     required this.nome,
     required this.descricao,
     required this.midia,
+    this.gifUrl = '',
+    this.midiaDescricao = '',
     this.statusRealizado = false,
     required this.categoria,
     required this.tipo,
@@ -57,6 +61,34 @@ class Exercicio {
         'deve estar entre 1 e 10',
       );
     }
+  }
+
+  /// Caminho de asset local ou URL remota efetiva da mídia demonstrativa.
+  /// Prioriza [midia] e usa [gifUrl] como fallback para compatibilidade com Firestore.
+  String get midiaEfetiva {
+    final principal = midia.trim();
+    if (principal.isNotEmpty) return principal;
+    return gifUrl.trim();
+  }
+
+  /// Indica se a mídia efetiva é uma URL remota (`http://` ou `https://`).
+  bool get possuiMidiaRemota {
+    final fonte = midiaEfetiva.toLowerCase();
+    return fonte.startsWith('http://') || fonte.startsWith('https://');
+  }
+
+  /// Indica se a mídia efetiva é um asset local empacotado no aplicativo.
+  bool get possuiMidiaLocal => midiaEfetiva.isNotEmpty && !possuiMidiaRemota;
+
+  /// Descrição semântica acessível da mídia para leitores de tela e TTS.
+  String get descricaoMidiaAcessivel {
+    final custom = midiaDescricao.trim();
+    if (custom.isNotEmpty) return custom;
+    final instrucao = descricao.trim();
+    if (instrucao.isNotEmpty) {
+      return 'Demonstração visual do exercício $nome. $instrucao';
+    }
+    return 'Demonstração visual do exercício $nome.';
   }
 
   factory Exercicio.fromJson(Map<String, dynamic> json, String documentId) {
@@ -75,6 +107,8 @@ class Exercicio {
       nome: json['nome'] ?? '',
       descricao: json['descricao'] ?? '',
       midia: json['midia'] ?? '',
+      gifUrl: json['gifUrl'] ?? '',
+      midiaDescricao: json['midiaDescricao'] ?? '',
       statusRealizado: json['statusRealizado'] ?? false,
       categoria: Categoria.fromJson(json['categoria'] ?? {}),
       tipo: Tipo.fromJson(json['tipo'] ?? {}),
@@ -88,6 +122,8 @@ class Exercicio {
       'nome': nome,
       'descricao': descricao,
       'midia': midia,
+      if (gifUrl.isNotEmpty) 'gifUrl': gifUrl,
+      if (midiaDescricao.isNotEmpty) 'midiaDescricao': midiaDescricao,
       'statusRealizado': statusRealizado,
       'categoria': categoria.toJson(),
       'tipo': tipo.toJson(),

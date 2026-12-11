@@ -150,7 +150,7 @@ service cloud.firestore {
     /// Validação estrita de esquema para a entidade Exercicio
     function isValidExercicio(data) {
       return data.keys().hasOnly([
-        'codigo', 'nome', 'descricao', 'midia', 'gifUrl',
+        'codigo', 'nome', 'descricao', 'midia', 'gifUrl', 'midiaDescricao',
         'statusRealizado', 'intensidade', 'categoria', 'tipo',
         'criadoEm', 'createdAt', 'atualizadoEm', 'updatedAt'
       ]) &&
@@ -163,6 +163,7 @@ service cloud.firestore {
       isValidOptionalString(data, 'codigo', 100) &&
       isValidOptionalString(data, 'midia', 500) &&
       isValidOptionalString(data, 'gifUrl', 500) &&
+      isValidOptionalString(data, 'midiaDescricao', 500) &&
       isValidOptionalBool(data, 'statusRealizado') &&
       isValidOptionalTimestamp(data, 'criadoEm') &&
       isValidOptionalTimestamp(data, 'createdAt') &&
