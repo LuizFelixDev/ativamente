@@ -41,12 +41,16 @@ class HomeScreen extends ConsumerWidget {
                   child: Icon(Icons.person, size: 80, color: Theme.of(context).colorScheme.primary),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  ref.watch(userDisplayNameProvider),
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onPrimary,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Text(
+                    ref.watch(userDisplayNameProvider),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onPrimary,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
@@ -107,14 +111,17 @@ class HomeScreen extends ConsumerWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              title,
-              style: TextStyle(
-                color: colorScheme.onPrimary,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  color: colorScheme.onPrimary,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
+            const SizedBox(width: 12),
             CircleAvatar(
               radius: 40,
               backgroundColor: colorScheme.onPrimary,

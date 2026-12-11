@@ -19,7 +19,7 @@ class _AddUserScreenState extends ConsumerState<AddUserScreen> {
   String _selectedRole = 'user';
   bool _isLoading = false;
 
-  void _addUser() async {
+  Future<void> _addUser() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -91,11 +91,24 @@ class _AddUserScreenState extends ConsumerState<AddUserScreen> {
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 initialValue: _selectedRole,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Tipo de Usuário'),
                 items: const [
-                  DropdownMenuItem(value: 'user', child: Text('Usuário Comum')),
-                  DropdownMenuItem(value: 'trainer', child: Text('Personal Trainer')),
-                  DropdownMenuItem(value: 'admin', child: Text('Administrador')),
+                  DropdownMenuItem(
+                    value: 'user',
+                    child: Text('Usuário Comum', overflow: TextOverflow.ellipsis),
+                  ),
+                  DropdownMenuItem(
+                    value: 'trainer',
+                    child: Text(
+                      'Personal Trainer',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 'admin',
+                    child: Text('Administrador', overflow: TextOverflow.ellipsis),
+                  ),
                 ],
                 onChanged: (val) {
                   setState(() {
@@ -118,14 +131,23 @@ class _AddUserScreenState extends ConsumerState<AddUserScreen> {
                 validator: (value) => value!.length < 6 ? 'Senha deve ter no mínimo 6 caracteres' : null,
               ),
               const SizedBox(height: 32),
-              SizedBox(
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _addUser,
-                  child: _isLoading
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text('Criar Usuário', style: TextStyle(fontSize: 18, color: Colors.white)),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
                 ),
+                onPressed: _isLoading ? null : _addUser,
+                child: _isLoading
+                    ? SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          color: Theme.of(context).colorScheme.onPrimary,
+                        ),
+                      )
+                    : const Text(
+                        'Criar Usuário',
+                        style: TextStyle(fontSize: 18),
+                      ),
               ),
             ],
           ),

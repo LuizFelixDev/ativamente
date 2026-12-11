@@ -294,13 +294,17 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
               const SizedBox(height: 16),
               DropdownButtonFormField<int>(
                 initialValue: _intensidade,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Intensidade'),
-                style: const TextStyle(fontSize: 18),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 18),
                 items: [
                   for (var i = 1; i <= 10; i++)
                     DropdownMenuItem(
                       value: i,
-                      child: Text('$i — ${rotuloIntensidade(i)}'),
+                      child: Text(
+                        '$i — ${rotuloIntensidade(i)}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                 ],
                 onChanged: (v) =>
@@ -309,14 +313,18 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 initialValue: _categoriaNome,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Categoria'),
-                style: const TextStyle(fontSize: 18),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 18),
                 items: [
                   for (final n in _opcoes(
                     _categorias,
                     widget.exercicio.categoria.nome,
                   ))
-                    DropdownMenuItem(value: n, child: Text(n)),
+                    DropdownMenuItem(
+                      value: n,
+                      child: Text(n, overflow: TextOverflow.ellipsis),
+                    ),
                 ],
                 onChanged: (v) =>
                     setState(() => _categoriaNome = v ?? _categoriaNome),
@@ -324,11 +332,15 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 initialValue: _tipoNome,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Tipo'),
-                style: const TextStyle(fontSize: 18),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 18),
                 items: [
                   for (final n in _opcoes(_tipos, widget.exercicio.tipo.nome))
-                    DropdownMenuItem(value: n, child: Text(n)),
+                    DropdownMenuItem(
+                      value: n,
+                      child: Text(n, overflow: TextOverflow.ellipsis),
+                    ),
                 ],
                 onChanged: (v) => setState(() => _tipoNome = v ?? _tipoNome),
               ),
@@ -347,7 +359,10 @@ class _EditExerciseFormState extends ConsumerState<_EditExerciseForm> {
                     : const Icon(Icons.save, size: 28),
                 label: Text(
                   _isSaving ? 'Salvando...' : 'Salvar alterações',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],

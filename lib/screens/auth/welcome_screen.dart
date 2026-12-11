@@ -24,61 +24,78 @@ class WelcomeScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              // Placeholder for Logo
-              Icon(
-                Icons.favorite_border, // Using generic icon until asset is provided
-                size: 100,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'AtivaMente',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 40,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(24.0),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: (constraints.maxHeight - 48.0).clamp(0.0, double.infinity),
                 ),
-              ),
-              const SizedBox(height: 32),
-              Text(
-                'Seja bem-vindo(a)!',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.displayMedium,
-              ),
-              const Spacer(),
-              ElevatedButton(
-                onPressed: () => context.go('/login'),
-                child: const Row(
+                child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Entrar'),
-                    SizedBox(width: 8),
-                    Icon(Icons.login),
+                    // Placeholder for Logo
+                    Icon(
+                      Icons.favorite_border, // Using generic icon until asset is provided
+                      size: 100,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'AtivaMente',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 40,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'Seja bem-vindo(a)!',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.displayMedium,
+                    ),
+                    const SizedBox(height: 32),
+                    ElevatedButton(
+                      onPressed: () => context.go('/login'),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'Entrar',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          Icon(Icons.login),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    OutlinedButton(
+                      onPressed: () => context.go('/register'),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'Criar conta',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          Icon(Icons.edit),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: () => context.go('/register'),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('Criar conta'),
-                    SizedBox(width: 8),
-                    Icon(Icons.edit),
-                  ],
-                ),
-              ),
-              const Spacer(),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

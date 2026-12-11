@@ -185,195 +185,228 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            color: Theme.of(context).colorScheme.primary,
-            padding: const EdgeInsets.symmetric(vertical: 24.0),
-            child: Column(
-              children: [
-                const _CronometroTexto(),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Tooltip(
-                      message: execucao.isRunning
-                          ? 'Pausar cronômetro'
-                          : 'Iniciar cronômetro',
-                      child: Semantics(
-                        button: true,
-                        label: execucao.isRunning
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Container(
+              width: double.infinity,
+              color: Theme.of(context).colorScheme.primary,
+              padding: const EdgeInsets.symmetric(vertical: 24.0),
+              child: Column(
+                children: [
+                  const _CronometroTexto(),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Tooltip(
+                        message: execucao.isRunning
                             ? 'Pausar cronômetro'
                             : 'Iniciar cronômetro',
-                        enabled: execucao.exerciseId != null,
-                        child: InkWell(
-                          onTap: () {
-                            final activeId = execucao.exerciseId;
-                            if (activeId != null) {
-                              ref
-                                  .read(activeExerciseProvider.notifier)
-                                  .toggleExercise(activeId);
-                            }
-                          },
-                          child: CircleAvatar(
-                            radius: 30,
-                            backgroundColor: execucao.exerciseId != null
-                                ? Theme.of(context).colorScheme.onPrimary
-                                : Theme.of(
-                                    context,
-                                  ).colorScheme.onPrimary.withValues(alpha: 0.4),
-                            child: Icon(
-                              execucao.isRunning ? Icons.pause : Icons.play_arrow,
-                              size: 40,
-                              color: Theme.of(context).colorScheme.primary,
+                        child: Semantics(
+                          button: true,
+                          label: execucao.isRunning
+                              ? 'Pausar cronômetro'
+                              : 'Iniciar cronômetro',
+                          enabled: execucao.exerciseId != null,
+                          child: InkWell(
+                            onTap: () {
+                              final activeId = execucao.exerciseId;
+                              if (activeId != null) {
+                                ref
+                                    .read(activeExerciseProvider.notifier)
+                                    .toggleExercise(activeId);
+                              }
+                            },
+                            child: CircleAvatar(
+                              radius: 30,
+                              backgroundColor: execucao.exerciseId != null
+                                  ? Theme.of(context).colorScheme.onPrimary
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .onPrimary
+                                        .withValues(alpha: 0.4),
+                              child: Icon(
+                                execucao.isRunning
+                                    ? Icons.pause
+                                    : Icons.play_arrow,
+                                size: 40,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 24),
-                    Tooltip(
-                      message: 'Parar cronômetro',
-                      child: Semantics(
-                        button: true,
-                        label: 'Parar cronômetro',
-                        enabled: execucao.exerciseId != null,
-                        child: InkWell(
-                          onTap: () {
-                            if (execucao.exerciseId != null) {
-                              ref
-                                  .read(activeExerciseProvider.notifier)
-                                  .stopExercise();
-                            }
-                          },
-                          child: CircleAvatar(
-                            radius: 30,
-                            backgroundColor: execucao.exerciseId != null
-                                ? Theme.of(context).colorScheme.onPrimary
-                                : Theme.of(
-                                    context,
-                                  ).colorScheme.onPrimary.withValues(alpha: 0.4),
-                            child: Icon(
-                              Icons.stop,
-                              size: 40,
-                              color: Theme.of(context).colorScheme.primary,
+                      const SizedBox(width: 24),
+                      Tooltip(
+                        message: 'Parar cronômetro',
+                        child: Semantics(
+                          button: true,
+                          label: 'Parar cronômetro',
+                          enabled: execucao.exerciseId != null,
+                          child: InkWell(
+                            onTap: () {
+                              if (execucao.exerciseId != null) {
+                                ref
+                                    .read(activeExerciseProvider.notifier)
+                                    .stopExercise();
+                              }
+                            },
+                            child: CircleAvatar(
+                              radius: 30,
+                              backgroundColor: execucao.exerciseId != null
+                                  ? Theme.of(context).colorScheme.onPrimary
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .onPrimary
+                                        .withValues(alpha: 0.4),
+                              child: Icon(
+                                Icons.stop,
+                                size: 40,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           if (!_hasFixedCategory)
-            Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _buildCategoryTab(Icons.favorite, 'Coracao'),
-                  _buildCategoryTab(Icons.fitness_center, 'Musculo'),
-                ],
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    Flexible(child: _buildCategoryTab(Icons.favorite, 'Coracao')),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: _buildCategoryTab(Icons.fitness_center, 'Musculo'),
+                    ),
+                  ],
+                ),
               ),
             ),
           if (hasIntensityFilter)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: Row(
-                children: [
-                  Text(
-                    'Filtrado por: ',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w600,
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      'Filtrado por: ',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  intensityChip(
-                    intensidade: selectedIntensity,
-                    onPressed: () => _filterByIntensity(null),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () => _filterByIntensity(null),
-                    child: const Text('Limpar filtro'),
-                  ),
-                ],
+                    intensityChip(
+                      intensidade: selectedIntensity,
+                      onPressed: () => _filterByIntensity(null),
+                    ),
+                    TextButton(
+                      onPressed: () => _filterByIntensity(null),
+                      child: const Text('Limpar filtro'),
+                    ),
+                  ],
+                ),
               ),
             ),
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 24.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _categoryLabel,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: ref
-                        .watch(exerciciosFiltradosProvider(selectedIntensity))
-                        .when(
-                          data: (exercicios) {
-                            final filteredExercicios = exercicios
-                                .where(
-                                  (e) =>
-                                      e.categoria.nome.toLowerCase() ==
-                                      _selectedCategory.toLowerCase(),
-                                )
-                                .toList();
-
-                            if (filteredExercicios.isEmpty) {
-                              return Center(
-                                child: Text(
-                                  'Nenhum exercício encontrado.',
-                                  style: Theme.of(context).textTheme.bodyLarge,
-                                ),
-                              );
-                            }
-
-                            return ListView.builder(
-                              itemCount: filteredExercicios.length,
-                              itemBuilder: (context, index) {
-                                return _buildExerciseTile(
-                                  filteredExercicios[index],
-                                  execucao,
-                                );
-                              },
-                            );
-                          },
-                          loading: () =>
-                              const Center(child: CircularProgressIndicator()),
-                          error: (err, stack) {
-                            debugPrint(
-                              'Erro ao carregar exercícios filtrados: $err',
-                            );
-                            return Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(24.0),
-                                child: Text(
-                                  'Não foi possível carregar os exercícios no momento. Por favor, tente novamente mais tarde.',
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.bodyLarge,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                  ),
-                ],
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(
+                left: 24.0,
+                right: 24.0,
+                bottom: 16.0,
+              ),
+              child: Text(
+                _categoryLabel,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),
+          ...ref
+              .watch(exerciciosFiltradosProvider(selectedIntensity))
+              .when(
+                data: (exercicios) {
+                  final filteredExercicios = exercicios
+                      .where(
+                        (e) =>
+                            e.categoria.nome.toLowerCase() ==
+                            _selectedCategory.toLowerCase(),
+                      )
+                      .toList();
+
+                  if (filteredExercicios.isEmpty) {
+                    return [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24.0),
+                          child: Center(
+                            child: Text(
+                              'Nenhum exercício encontrado.',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ];
+                  }
+
+                  return [
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                      sliver: SliverList.builder(
+                        itemCount: filteredExercicios.length,
+                        itemBuilder: (context, index) {
+                          return _buildExerciseTile(
+                            filteredExercicios[index],
+                            execucao,
+                          );
+                        },
+                      ),
+                    ),
+                  ];
+                },
+                loading: () => const [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.all(32.0),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  ),
+                ],
+                error: (err, stack) {
+                  debugPrint(
+                    'Erro ao carregar exercícios filtrados: $err',
+                  );
+                  return [
+                    SliverToBoxAdapter(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24.0),
+                          child: Text(
+                            'Não foi possível carregar os exercícios no momento. Por favor, tente novamente mais tarde.',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ];
+                },
+              ),
         ],
       ),
       bottomNavigationBar: BottomNavigationBar(
@@ -433,12 +466,18 @@ class _CronometroTexto extends ConsumerWidget {
     final elapsed = ref.watch(
       activeExerciseProvider.select((s) => s.elapsedSeconds),
     );
-    return Text(
-      formatarTempo(elapsed),
-      style: TextStyle(
-        color: Theme.of(context).colorScheme.onPrimary,
-        fontSize: 72,
-        fontWeight: FontWeight.bold,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          formatarTempo(elapsed),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onPrimary,
+            fontSize: 72,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
       ),
     );
   }
